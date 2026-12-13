@@ -1,0 +1,65 @@
+name: Build and test
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  compilers:
+    name: ${{ matrix.cc }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The version comes from git tags
+          fetch-depth: 0
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang
+          pipx install meson
+      - name: Configure
+        run: meson setup build --werror
+      - name: Build
+        run: meson compile -C build
+      - name: Test
+        run: meson test -C build --print-errorlogs
+
+  meson-floor:
+    name: Oldest Meson (Ubuntu 22.04)
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      # git first, so the checkout is a repository and not a tarball
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y git meson ninja-build build-essential
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The version comes from git tags
+          fetch-depth: 0
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Report Meson version
+        run: |
+          echo "floor:  $(sed -n "s/.*meson_version: *'>= *\([0-9.]*\)'.*/\1/p" meson.build)"
+          echo "distro: $(meson --version)"
+      - name: Configure
+        run: meson setup build --werror
+      - name: Build
+        run: meson compile -C build
+      - name: Test
+        run: meson test -C build --print-errorlogs

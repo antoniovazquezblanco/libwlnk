@@ -1,0 +1,57 @@
+name: Pre-checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Clang format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-18
+          git ls-files '*.c' '*.h' '*.cpp' |
+            xargs -r clang-format-18 --dry-run --Werror
+
+  license:
+    name: Licensing
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install reuse
+        run: pipx install reuse
+      - name: REUSE compliance
+        run: reuse lint
+      # reuse accepts a file that REUSE.toml covers, so check that sources
+      # carry their own header. The [:] keeps reuse from reading the
+      # pattern as this file's own license tag. The list of files is what
+      # counts: grep's exit status with -L is not about what it lists.
+      - name: Source file headers
+        run: |
+          missing=$(git ls-files '*.c' '*.h' '*.cpp' '*.in' '*.sh' '*.py' |
+            xargs -r grep -L 'SPDX-License-Identifier[:]' || true)
+          if [ -n "$missing" ]; then
+            echo "::error::Sources without an SPDX header:"
+            echo "$missing"
+            exit 1
+          fi
+
+  scripts:
+    name: Scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          git ls-files '*.sh' | xargs -r shellcheck

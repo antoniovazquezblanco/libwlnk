@@ -1,0 +1,16 @@
+version = 1
+
+# Files that do not carry an SPDX header of their own.
+[[annotations]]
+path = [
+  ".archive-version",
+  ".clang-format",
+  ".editorconfig",
+  ".gitattributes",
+  ".github/**",
+  ".gitignore",
+  "docs/**",
+  "README.md",
+]
+SPDX-FileCopyrightText = "2026 Antonio Vázquez Blanco"
+SPDX-License-Identifier = "BSD-3-Clause"
