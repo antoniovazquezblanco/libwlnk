@@ -1,0 +1,14 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ * SPDX-FileCopyrightText: 2026 Antonio Vázquez Blanco
+ */
+
+#ifndef WLNK_VERSION_H
+#define WLNK_VERSION_H
+
+/**
+ * @brief The library version, written by vcs_tag() on every build.
+ */
+#define WLNK_VERSION "@VCS_TAG@"
+
+#endif /* WLNK_VERSION_H */

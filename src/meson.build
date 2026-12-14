@@ -4,7 +4,16 @@
 libwlnk_inc = include_directories('.')
 libwlnk_soversion = meson.project_version().split('.')[0]
 
+libwlnk_version_h = vcs_tag(
+  command: [meson.project_source_root() / 'meson_version.sh'],
+  input: 'version.h.in',
+  output: 'version.h',
+  fallback: meson.project_version(),
+)
+
 libwlnk = library('wlnk',
+  'version.c',
+  libwlnk_version_h,
   include_directories: libwlnk_inc,
   gnu_symbol_visibility: 'hidden',
   soversion: libwlnk_soversion,
