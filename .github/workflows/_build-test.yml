@@ -25,10 +25,10 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build clang
+          sudo apt-get install -y ninja-build clang libcmocka-dev
           pipx install meson
       - name: Configure
-        run: meson setup build --werror
+        run: meson setup build --werror -Dtests=enabled
       - name: Build
         run: meson compile -C build
       - name: Test
@@ -45,7 +45,8 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y git meson ninja-build build-essential
+          apt-get install -y git meson ninja-build build-essential pkg-config \
+            libcmocka-dev
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -58,7 +59,7 @@ jobs:
           echo "floor:  $(sed -n "s/.*meson_version: *'>= *\([0-9.]*\)'.*/\1/p" meson.build)"
           echo "distro: $(meson --version)"
       - name: Configure
-        run: meson setup build --werror
+        run: meson setup build --werror -Dtests=enabled
       - name: Build
         run: meson compile -C build
       - name: Test
