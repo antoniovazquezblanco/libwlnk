@@ -10,3 +10,5 @@ It replaces the `iw`/`ip`/`nmcli` subprocess glue that Wi-Fi tools hand-roll tod
 
 This does not move frames and does not parse them.
 A claimed interface is an ordinary monitor interface, so capture with libpcap, a packet socket, or whatever your programming language already has.
+
+See the [documentation](docs/README.md) for background on the Linux Wi-Fi stack, how to build and test libwlnk, and the project conventions.
