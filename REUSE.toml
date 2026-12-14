@@ -11,6 +11,7 @@ path = [
   ".gitignore",
   "docs/**",
   "README.md",
+  "subprojects/*.wrap",
 ]
 SPDX-FileCopyrightText = "2026 Antonio Vázquez Blanco"
 SPDX-License-Identifier = "BSD-3-Clause"
