@@ -28,8 +28,7 @@ static void test_version_starts_with_x_y_z(void **state)
 
     (void)state;
 
-    assert_int_equal(sscanf(wlnk_version(), "%u.%u.%u", &major, &minor,
-                            &patch),
+    assert_int_equal(sscanf(wlnk_version(), "%u.%u.%u", &major, &minor, &patch),
                      3);
 }
 
