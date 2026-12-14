@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-FileCopyrightText: 2026 Antonio Vázquez Blanco
+
+option('tests', type: 'feature', value: 'auto',
+  description: 'Build the tests (needs cmocka)')
