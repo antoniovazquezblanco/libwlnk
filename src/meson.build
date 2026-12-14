@@ -1,3 +1,25 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # SPDX-FileCopyrightText: 2026 Antonio Vázquez Blanco
 
+libwlnk_inc = include_directories('.')
+libwlnk_soversion = meson.project_version().split('.')[0]
+
+libwlnk = library('wlnk',
+  include_directories: libwlnk_inc,
+  gnu_symbol_visibility: 'hidden',
+  soversion: libwlnk_soversion,
+  install: true,
+)
+
+libwlnk_dep = declare_dependency(
+  link_with: libwlnk,
+  include_directories: libwlnk_inc,
+)
+meson.override_dependency('libwlnk', libwlnk_dep)
+
+install_headers('wlnk.h')
+
+import('pkgconfig').generate(libwlnk,
+  name: 'libwlnk',
+  description: 'Safe, restorable monitor mode for Linux Wi-Fi',
+)
