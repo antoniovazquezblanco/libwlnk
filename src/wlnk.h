@@ -28,7 +28,11 @@ const char *wlnk_version(void);
  * treat any code you don't know as a failure.
  */
 typedef enum wlnk_err {
-    WLNK_OK = 0, /**< Success. */
+    WLNK_OK = 0,        /**< Success. */
+    WLNK_E_INVAL = -1,  /**< An argument is invalid. */
+    WLNK_E_NOMEM = -2,  /**< Out of memory. */
+    WLNK_E_NOTSUP = -3, /**< The kernel has no nl80211 (no cfg80211). */
+    WLNK_E_SYSTEM = -4, /**< The kernel or the system reported a failure. */
 } wlnk_err_t;
 
 /**

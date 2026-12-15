@@ -12,6 +12,14 @@ WLNK_EXPORT const char *wlnk_strerror(wlnk_err_t err)
     switch (err) {
     case WLNK_OK:
         return "Success";
+    case WLNK_E_INVAL:
+        return "Invalid argument";
+    case WLNK_E_NOMEM:
+        return "Out of memory";
+    case WLNK_E_NOTSUP:
+        return "Wi-Fi is not supported by the kernel";
+    case WLNK_E_SYSTEM:
+        return "System error";
     }
     return "Unknown error";
 }
