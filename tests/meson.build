@@ -25,6 +25,13 @@ test('nl80211',
   ),
 )
 
+test('phy',
+  executable('test-phy',
+    'test-phy.c',
+    dependencies: [libwlnk_dep, cmocka_dep],
+  ),
+)
+
 test('phy-fake',
   executable('test-phy-fake',
     'test-phy-fake.c',
