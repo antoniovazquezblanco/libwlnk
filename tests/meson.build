@@ -16,6 +16,15 @@ test('error',
   ),
 )
 
+test('nl80211',
+  executable('test-nl80211',
+    'test-nl80211.c',
+    include_directories: libwlnk_inc,
+    link_with: libwlnk_nl80211,
+    dependencies: cmocka_dep,
+  ),
+)
+
 test('version',
   executable('test-version',
     'test-version.c',
