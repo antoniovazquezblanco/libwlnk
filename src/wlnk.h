@@ -20,6 +20,26 @@ extern "C" {
  */
 const char *wlnk_version(void);
 
+/**
+ * @brief Status codes returned by libwlnk operations.
+ *
+ * An operation returns ::WLNK_OK on success or a negative code on failure,
+ * never a positive value. New codes may be added in any minor release, so
+ * treat any code you don't know as a failure.
+ */
+typedef enum wlnk_err {
+    WLNK_OK = 0, /**< Success. */
+} wlnk_err_t;
+
+/**
+ * @brief Describes a status code.
+ *
+ * @param err A status code returned by a libwlnk operation.
+ * @return A static English string, such as "Success". Never NULL, also for
+ *         unknown codes. Do not free it.
+ */
+const char *wlnk_strerror(wlnk_err_t err);
+
 #ifdef __cplusplus
 }
 #endif
