@@ -6,6 +6,9 @@
 #ifndef WLNK_H
 #define WLNK_H
 
+#include <stddef.h>
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -43,6 +46,53 @@ typedef enum wlnk_err {
  *         unknown codes. Do not free it.
  */
 const char *wlnk_strerror(wlnk_err_t err);
+
+/**
+ * @brief A Wi-Fi device as the kernel sees it (a wiphy), such as "phy0".
+ *
+ * Opaque: read it through the wlnk_phy_*() getters. A phy is a snapshot taken
+ * when it was listed; it doesn't change afterwards.
+ */
+typedef struct wlnk_phy wlnk_phy_t;
+
+/**
+ * @brief Lists the phys the kernel knows about.
+ *
+ * Needs no privileges. The phys in the list belong to the list: don't free
+ * them one by one.
+ *
+ * @param out Set to a NULL-terminated array of phys in increasing index
+ *            order, or to NULL on failure. Free it with wlnk_phy_list_free().
+ * @param n If not NULL, set to the number of phys, or to 0 on failure.
+ * @return ::WLNK_OK, also when there are no phys; ::WLNK_E_INVAL if @p out is
+ *         NULL; ::WLNK_E_NOMEM; ::WLNK_E_NOTSUP if the kernel has no nl80211;
+ *         or ::WLNK_E_SYSTEM.
+ */
+wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n);
+
+/**
+ * @brief Frees a list from wlnk_phy_list() and every phy in it.
+ *
+ * @param phys Address of the list; set to NULL. Passing NULL, or the address
+ *             of a NULL list, does nothing.
+ */
+void wlnk_phy_list_free(wlnk_phy_t ***phys);
+
+/**
+ * @brief Returns the index of a phy, the number in "phy0".
+ *
+ * @param phy A phy. Must not be NULL.
+ * @return The wiphy index.
+ */
+uint32_t wlnk_phy_index(const wlnk_phy_t *phy);
+
+/**
+ * @brief Returns the name of a phy, such as "phy0".
+ *
+ * @param phy A phy. Must not be NULL.
+ * @return The name, owned by the phy. Never NULL.
+ */
+const char *wlnk_phy_name(const wlnk_phy_t *phy);
 
 #ifdef __cplusplus
 }

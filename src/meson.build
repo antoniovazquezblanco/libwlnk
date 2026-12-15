@@ -23,6 +23,7 @@ libwlnk_version_h = vcs_tag(
 
 libwlnk = library('wlnk',
   'error.c',
+  'phy.c',
   'version.c',
   libwlnk_version_h,
   include_directories: libwlnk_inc,
