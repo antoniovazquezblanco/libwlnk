@@ -21,9 +21,11 @@ libwlnk_version_h = vcs_tag(
   fallback: meson.project_version(),
 )
 
+libwlnk_phy_src = files('phy.c')
+
 libwlnk = library('wlnk',
   'error.c',
-  'phy.c',
+  libwlnk_phy_src,
   'version.c',
   libwlnk_version_h,
   include_directories: libwlnk_inc,
