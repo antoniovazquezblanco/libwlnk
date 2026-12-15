@@ -9,6 +9,24 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#if defined(__GNUC__) || defined(__clang__)
+/**
+ * @brief Makes the compiler warn when the result of a function is ignored.
+ *
+ * Applied to every operation that returns a ::wlnk_err_t.
+ */
+#define WLNK_MUST_CHECK __attribute__((warn_unused_result))
+/**
+ * @brief Makes the compiler warn when NULL is passed to a pointer argument.
+ *
+ * Applied to getters, which can't fail and don't check their argument.
+ */
+#define WLNK_NONNULL    __attribute__((nonnull))
+#else
+#define WLNK_MUST_CHECK
+#define WLNK_NONNULL
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -68,7 +86,7 @@ typedef struct wlnk_phy wlnk_phy_t;
  *         NULL; ::WLNK_E_NOMEM; ::WLNK_E_NOTSUP if the kernel has no nl80211;
  *         or ::WLNK_E_SYSTEM.
  */
-wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n);
+WLNK_MUST_CHECK wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n);
 
 /**
  * @brief Frees a list from wlnk_phy_list() and every phy in it.
@@ -84,7 +102,7 @@ void wlnk_phy_list_free(wlnk_phy_t ***phys);
  * @param phy A phy. Must not be NULL.
  * @return The wiphy index.
  */
-uint32_t wlnk_phy_index(const wlnk_phy_t *phy);
+WLNK_NONNULL uint32_t wlnk_phy_index(const wlnk_phy_t *phy);
 
 /**
  * @brief Returns the name of a phy, such as "phy0".
@@ -92,7 +110,7 @@ uint32_t wlnk_phy_index(const wlnk_phy_t *phy);
  * @param phy A phy. Must not be NULL.
  * @return The name, owned by the phy. Never NULL.
  */
-const char *wlnk_phy_name(const wlnk_phy_t *phy);
+WLNK_NONNULL const char *wlnk_phy_name(const wlnk_phy_t *phy);
 
 #ifdef __cplusplus
 }
