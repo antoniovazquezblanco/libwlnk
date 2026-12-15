@@ -9,6 +9,13 @@ if not cmocka_dep.found()
   subdir_done()
 endif
 
+test('error',
+  executable('test-error',
+    'test-error.c',
+    dependencies: [libwlnk_dep, cmocka_dep],
+  ),
+)
+
 test('version',
   executable('test-version',
     'test-version.c',
