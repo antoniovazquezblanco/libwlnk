@@ -20,6 +20,8 @@ WLNK_EXPORT const char *wlnk_strerror(wlnk_err_t err)
         return "Wi-Fi is not supported by the kernel";
     case WLNK_E_SYSTEM:
         return "System error";
+    case WLNK_E_NOTFOUND:
+        return "Not found";
     }
     return "Unknown error";
 }
