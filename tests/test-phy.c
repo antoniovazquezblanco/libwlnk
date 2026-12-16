@@ -42,10 +42,59 @@ static void test_list_is_well_formed(void **state)
     assert_null(phys);
 }
 
+static void test_by_index_matches_list(void **state)
+{
+    wlnk_phy_t **phys;
+    wlnk_err_t err;
+
+    (void)state;
+
+    err = wlnk_phy_list(&phys, NULL);
+    if (err == WLNK_E_NOTSUP)
+        skip();
+    assert_int_equal(err, WLNK_OK);
+
+    for (wlnk_phy_t **p = phys; *p; p++) {
+        wlnk_phy_t *phy;
+
+        assert_int_equal(wlnk_phy_by_index(wlnk_phy_index(*p), &phy), WLNK_OK);
+        assert_int_equal(wlnk_phy_index(phy), wlnk_phy_index(*p));
+        assert_string_equal(wlnk_phy_name(phy), wlnk_phy_name(*p));
+        wlnk_phy_free(&phy);
+    }
+
+    wlnk_phy_list_free(&phys);
+}
+
+static void test_by_index_not_found(void **state)
+{
+    wlnk_phy_t **phys;
+    wlnk_phy_t *phy;
+    uint32_t missing = 0;
+    size_t n;
+    wlnk_err_t err;
+
+    (void)state;
+
+    err = wlnk_phy_list(&phys, &n);
+    if (err == WLNK_E_NOTSUP)
+        skip();
+    assert_int_equal(err, WLNK_OK);
+    /* The list is sorted, so one past the last index is unused */
+    if (n > 0)
+        missing = wlnk_phy_index(phys[n - 1]) + 1;
+    wlnk_phy_list_free(&phys);
+
+    assert_int_equal(wlnk_phy_by_index(missing, &phy), WLNK_E_NOTFOUND);
+    assert_null(phy);
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_list_is_well_formed),
+        cmocka_unit_test(test_by_index_matches_list),
+        cmocka_unit_test(test_by_index_not_found),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
