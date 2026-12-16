@@ -134,6 +134,44 @@ static void test_wiphy_free_accepts_null(void **state)
     assert_null(wiphy);
 }
 
+static void test_get_by_ifname_rejects_null(void **state)
+{
+    struct wlnk_nl80211_wiphy *wiphy;
+
+    (void)state;
+
+    assert_int_equal(wlnk_nl80211_wiphy_get_by_ifname(NULL, &wiphy), -EINVAL);
+    assert_int_equal(wlnk_nl80211_wiphy_get_by_ifname("lo", NULL), -EINVAL);
+}
+
+static void test_get_by_ifname_missing(void **state)
+{
+    static struct wlnk_nl80211_wiphy not_null;
+    struct wlnk_nl80211_wiphy *wiphy = &not_null;
+
+    (void)state;
+
+    assert_int_equal(wlnk_nl80211_wiphy_get_by_ifname("wlnk-none0", &wiphy),
+                     -ENODEV);
+    assert_null(wiphy);
+}
+
+static void test_get_by_ifname_not_wifi(void **state)
+{
+    static struct wlnk_nl80211_wiphy not_null;
+    struct wlnk_nl80211_wiphy *wiphy = &not_null;
+    int ret;
+
+    (void)state;
+
+    /* The loopback interface exists everywhere and is never Wi-Fi */
+    ret = wlnk_nl80211_wiphy_get_by_ifname("lo", &wiphy);
+    if (ret == -ENOENT)
+        skip();
+    assert_int_equal(ret, -ENODEV);
+    assert_null(wiphy);
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -144,6 +182,9 @@ int main(void)
         cmocka_unit_test(test_get_matches_list),
         cmocka_unit_test(test_get_missing_index),
         cmocka_unit_test(test_wiphy_free_accepts_null),
+        cmocka_unit_test(test_get_by_ifname_rejects_null),
+        cmocka_unit_test(test_get_by_ifname_missing),
+        cmocka_unit_test(test_get_by_ifname_not_wifi),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
