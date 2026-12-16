@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <cmocka.h>
 
@@ -194,6 +195,60 @@ static void test_by_ifname_matches_list(void **state)
     wlnk_phy_list_free(&phys);
 }
 
+/** @brief Compares two strings that may be NULL. */
+static int _same(const char *a, const char *b)
+{
+    return (!a && !b) || (a && b && strcmp(a, b) == 0);
+}
+
+static void test_facts_are_well_formed(void **state)
+{
+    wlnk_phy_t **phys;
+    wlnk_err_t err;
+
+    (void)state;
+
+    err = wlnk_phy_list(&phys, NULL);
+    if (err == WLNK_E_NOTSUP)
+        skip();
+    assert_int_equal(err, WLNK_OK);
+
+    for (wlnk_phy_t **p = phys; *p; p++) {
+        const char *mac = wlnk_phy_perm_addr(*p);
+        const char *bus = wlnk_phy_bus_path(*p);
+        const char *driver = wlnk_phy_driver(*p);
+        wlnk_phy_t *again;
+
+        if (mac) {
+            assert_int_equal(strlen(mac), 17);
+            assert_string_not_equal(mac, "00:00:00:00:00:00");
+            for (size_t i = 0; mac[i]; i++) {
+                if (i % 3 == 2)
+                    assert_int_equal(mac[i], ':');
+                else
+                    assert_non_null(strchr("0123456789abcdef", mac[i]));
+            }
+        }
+        if (bus)
+            assert_true(bus[0] != '\0' && bus[0] != '/');
+        if (driver)
+            assert_true(driver[0] != '\0' && !strchr(driver, '/'));
+        /* mac80211_hwsim radios are virtual devices */
+        if (driver && strcmp(driver, "mac80211_hwsim") == 0)
+            assert_null(bus);
+
+        /* These facts never change while the phy exists */
+        assert_int_equal(wlnk_phy_by_index(wlnk_phy_index(*p), &again),
+                         WLNK_OK);
+        assert_true(_same(wlnk_phy_perm_addr(again), mac));
+        assert_true(_same(wlnk_phy_bus_path(again), bus));
+        assert_true(_same(wlnk_phy_driver(again), driver));
+        wlnk_phy_free(&again);
+    }
+
+    wlnk_phy_list_free(&phys);
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -204,6 +259,7 @@ int main(void)
         cmocka_unit_test(test_by_ifname_matches_list),
         cmocka_unit_test(test_by_name_matches_list),
         cmocka_unit_test(test_by_name_not_found),
+        cmocka_unit_test(test_facts_are_well_formed),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
