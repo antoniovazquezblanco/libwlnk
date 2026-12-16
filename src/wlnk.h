@@ -70,7 +70,9 @@ const char *wlnk_strerror(wlnk_err_t err);
  * @brief A Wi-Fi device as the kernel sees it (a wiphy), such as "phy0".
  *
  * Opaque: read it through the wlnk_phy_*() getters. A phy is a snapshot taken
- * when it was listed; it doesn't change afterwards.
+ * when it was listed or looked up; it doesn't change afterwards. Its index
+ * never changes while the phy exists, so wlnk_phy_by_index() gives a fresh
+ * snapshot.
  */
 typedef struct wlnk_phy wlnk_phy_t;
 
@@ -78,7 +80,8 @@ typedef struct wlnk_phy wlnk_phy_t;
  * @brief Lists the phys the kernel knows about.
  *
  * Needs no privileges. The phys in the list belong to the list: don't free
- * them one by one.
+ * them one by one. A phy that changes while the list is read, for example
+ * one that is removed, is left out.
  *
  * @param out Set to a NULL-terminated array of phys in increasing index
  *            order, or to NULL on failure. Free it with wlnk_phy_list_free().
@@ -106,7 +109,8 @@ void wlnk_phy_list_free(wlnk_phy_t ***phys);
  * @param out Set to the phy, or to NULL on failure. Free it with
  *            wlnk_phy_free().
  * @return ::WLNK_OK; ::WLNK_E_INVAL if @p out is NULL; ::WLNK_E_NOTFOUND if
- *         no phy has this index; ::WLNK_E_NOMEM; ::WLNK_E_NOTSUP if the
+ *         no phy has this index, or it changed while being read;
+ *         ::WLNK_E_NOMEM; ::WLNK_E_NOTSUP if the
  *         kernel has no nl80211; or ::WLNK_E_SYSTEM.
  */
 WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_index(uint32_t index, wlnk_phy_t **out);
@@ -121,7 +125,8 @@ WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_index(uint32_t index, wlnk_phy_t **out);
  *            wlnk_phy_free().
  * @return ::WLNK_OK; ::WLNK_E_INVAL if @p ifname or @p out is NULL;
  *         ::WLNK_E_NOTFOUND if there is no interface with this name or it is
- *         not a Wi-Fi interface; ::WLNK_E_NOMEM; ::WLNK_E_NOTSUP if the
+ *         not a Wi-Fi interface, or its phy changed while being read;
+ *         ::WLNK_E_NOMEM; ::WLNK_E_NOTSUP if the
  *         kernel has no nl80211; or ::WLNK_E_SYSTEM.
  */
 WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_ifname(const char *ifname,
@@ -137,7 +142,8 @@ WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_ifname(const char *ifname,
  * @param out Set to the phy, or to NULL on failure. Free it with
  *            wlnk_phy_free().
  * @return ::WLNK_OK; ::WLNK_E_INVAL if @p name or @p out is NULL;
- *         ::WLNK_E_NOTFOUND if no phy has this name; ::WLNK_E_NOMEM;
+ *         ::WLNK_E_NOTFOUND if no phy has this name, or it changed while
+ *         being read; ::WLNK_E_NOMEM;
  *         ::WLNK_E_NOTSUP if the kernel has no nl80211; or ::WLNK_E_SYSTEM.
  */
 WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_name(const char *name, wlnk_phy_t **out);
@@ -169,6 +175,39 @@ WLNK_NONNULL uint32_t wlnk_phy_index(const wlnk_phy_t *phy);
  * @return The name, owned by the phy. Never NULL.
  */
 WLNK_NONNULL const char *wlnk_phy_name(const wlnk_phy_t *phy);
+
+/**
+ * @brief Returns the permanent MAC address of a phy.
+ *
+ * The address burned into the device, which doesn't change when an
+ * interface's address is changed. Read from sysfs.
+ *
+ * @param phy A phy. Must not be NULL.
+ * @return Such as "00:02:72:81:1e:4b", in lowercase; owned by the phy. NULL
+ *         if it isn't available or is all zero.
+ */
+WLNK_NONNULL const char *wlnk_phy_perm_addr(const wlnk_phy_t *phy);
+
+/**
+ * @brief Returns where the device of a phy sits on its bus.
+ *
+ * The device path under /sys/devices. It stays the same across reboots as
+ * long as the device stays in the same slot or port.
+ *
+ * @param phy A phy. Must not be NULL.
+ * @return Such as "pci0000:00/0000:00:06.0/usb1/1-2/1-2:1.0"; owned by the
+ *         phy. NULL for virtual devices, such as mac80211_hwsim, or if it
+ *         isn't available.
+ */
+WLNK_NONNULL const char *wlnk_phy_bus_path(const wlnk_phy_t *phy);
+
+/**
+ * @brief Returns the name of the driver of a phy.
+ *
+ * @param phy A phy. Must not be NULL.
+ * @return Such as "iwlwifi"; owned by the phy. NULL if it isn't available.
+ */
+WLNK_NONNULL const char *wlnk_phy_driver(const wlnk_phy_t *phy);
 
 #ifdef __cplusplus
 }

@@ -11,10 +11,14 @@
 
 #include "export.h"
 #include "nl80211.h"
+#include "sysfs.h"
 
 struct wlnk_phy {
-    uint32_t index; /**< Wiphy index. */
-    char *name;     /**< Wiphy name. */
+    uint32_t index;  /**< Wiphy index. */
+    char *name;      /**< Wiphy name. */
+    char *perm_addr; /**< Permanent MAC, or NULL. */
+    char *bus_path;  /**< Bus path, or NULL. */
+    char *driver;    /**< Driver name, or NULL. */
 };
 
 /**
@@ -53,24 +57,48 @@ static void _phy_destroy(wlnk_phy_t *phy)
     if (!phy)
         return;
     free(phy->name);
+    free(phy->perm_addr);
+    free(phy->bus_path);
+    free(phy->driver);
     free(phy);
 }
 
 /**
- * @brief Makes a phy from a wiphy, taking over its name.
+ * @brief Makes a phy from a wiphy and its sysfs facts.
  *
- * @return The phy, or NULL if out of memory; the wiphy is unchanged then.
+ * Takes over the wiphy's name on success. Without sysfs, the facts are
+ * NULL.
+ *
+ * @param wiphy The wiphy, as reported by nl80211.
+ * @param out Set to the phy on success.
+ * @return 0; -ENODEV if the wiphy changed since nl80211 reported it;
+ *         -ENOMEM; or another negative errno from sysfs.
  */
-static wlnk_phy_t *_phy_from_wiphy(struct wlnk_nl80211_wiphy *wiphy)
+static int _phy_from_wiphy(struct wlnk_nl80211_wiphy *wiphy, wlnk_phy_t **out)
 {
-    wlnk_phy_t *phy = malloc(sizeof(*phy));
+    struct wlnk_sysfs_phy facts;
+    wlnk_phy_t *phy;
+    int ret;
 
-    if (!phy)
-        return NULL;
+    ret = wlnk_sysfs_phy_read(wiphy->name, wiphy->index, &facts);
+    if (ret == -ENOENT)
+        ret = 0; /* no sysfs: the facts stay NULL */
+    if (ret < 0)
+        return ret;
+
+    phy = malloc(sizeof(*phy));
+    if (!phy) {
+        wlnk_sysfs_phy_clear(&facts);
+        return -ENOMEM;
+    }
     phy->index = wiphy->index;
     phy->name = wiphy->name;
     wiphy->name = NULL;
-    return phy;
+    phy->perm_addr = facts.perm_addr;
+    phy->bus_path = facts.bus_path;
+    phy->driver = facts.driver;
+    *out = phy;
+    return 0;
 }
 
 /**
@@ -83,14 +111,14 @@ static wlnk_phy_t *_phy_from_wiphy(struct wlnk_nl80211_wiphy *wiphy)
 static wlnk_err_t _phy_from_get(int ret, struct wlnk_nl80211_wiphy *wiphy,
                                 wlnk_phy_t **out)
 {
+    if (ret == 0) {
+        ret = _phy_from_wiphy(wiphy, out);
+        wlnk_nl80211_wiphy_free(&wiphy);
+    }
+    /* -ENODEV: no such phy, or it changed while it was read */
     if (ret == -ENODEV)
         return WLNK_E_NOTFOUND;
-    if (ret < 0)
-        return _err_from_errno(ret);
-
-    *out = _phy_from_wiphy(wiphy);
-    wlnk_nl80211_wiphy_free(&wiphy);
-    return *out ? WLNK_OK : WLNK_E_NOMEM;
+    return _err_from_errno(ret);
 }
 
 WLNK_EXPORT wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n)
@@ -99,6 +127,7 @@ WLNK_EXPORT wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n)
     struct phy_list *list;
     wlnk_phy_t **phys;
     size_t count;
+    size_t kept = 0;
     int ret;
 
     if (!out)
@@ -124,19 +153,23 @@ WLNK_EXPORT wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n)
     list->n = count;
     phys = list->phys;
 
+    /* A phy that changed since the dump is left out */
     for (size_t i = 0; i < count; i++) {
-        list->phys[i] = _phy_from_wiphy(&wiphys[i]);
-        if (!list->phys[i]) {
+        ret = _phy_from_wiphy(&wiphys[i], &list->phys[kept]);
+        if (ret == -ENODEV)
+            continue;
+        if (ret < 0) {
             wlnk_nl80211_wiphy_list_free(&wiphys, count);
             wlnk_phy_list_free(&phys);
-            return WLNK_E_NOMEM;
+            return _err_from_errno(ret);
         }
+        kept++;
     }
     wlnk_nl80211_wiphy_list_free(&wiphys, count);
 
     *out = phys;
     if (n)
-        *n = count;
+        *n = kept;
     return WLNK_OK;
 }
 
@@ -201,8 +234,9 @@ WLNK_EXPORT wlnk_err_t wlnk_phy_by_name(const char *name, wlnk_phy_t **out)
     for (size_t i = 0; i < count; i++) {
         if (strcmp(wiphys[i].name, name) != 0)
             continue;
-        *out = _phy_from_wiphy(&wiphys[i]);
-        err = *out ? WLNK_OK : WLNK_E_NOMEM;
+        ret = _phy_from_wiphy(&wiphys[i], out);
+        if (ret != -ENODEV)
+            err = _err_from_errno(ret);
         break;
     }
     wlnk_nl80211_wiphy_list_free(&wiphys, count);
@@ -225,4 +259,19 @@ WLNK_EXPORT uint32_t wlnk_phy_index(const wlnk_phy_t *phy)
 WLNK_EXPORT const char *wlnk_phy_name(const wlnk_phy_t *phy)
 {
     return phy->name;
+}
+
+WLNK_EXPORT const char *wlnk_phy_perm_addr(const wlnk_phy_t *phy)
+{
+    return phy->perm_addr;
+}
+
+WLNK_EXPORT const char *wlnk_phy_bus_path(const wlnk_phy_t *phy)
+{
+    return phy->bus_path;
+}
+
+WLNK_EXPORT const char *wlnk_phy_driver(const wlnk_phy_t *phy)
+{
+    return phy->driver;
 }
