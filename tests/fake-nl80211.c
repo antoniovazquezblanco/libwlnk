@@ -73,3 +73,37 @@ void wlnk_nl80211_wiphy_list_free(struct wlnk_nl80211_wiphy **list, size_t n)
     free(*list);
     *list = NULL;
 }
+
+int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
+{
+    struct wlnk_nl80211_wiphy *wiphy;
+
+    fake_calls++;
+    if (!out)
+        return -EINVAL;
+    *out = NULL;
+    if (fake_ret < 0)
+        return fake_ret;
+
+    for (size_t i = 0; i < fake_n; i++) {
+        if (fake_wiphys[i].index != index)
+            continue;
+        wiphy = calloc(1, sizeof(*wiphy));
+        if (!wiphy)
+            return -ENOMEM;
+        wiphy->index = index;
+        wiphy->name = strdup(fake_wiphys[i].name);
+        if (!wiphy->name) {
+            free(wiphy);
+            return -ENOMEM;
+        }
+        *out = wiphy;
+        return 0;
+    }
+    return -ENODEV;
+}
+
+void wlnk_nl80211_wiphy_free(struct wlnk_nl80211_wiphy **wiphy)
+{
+    wlnk_nl80211_wiphy_list_free(wiphy, 1);
+}

@@ -18,7 +18,10 @@ struct fake_wiphy {
 };
 
 /**
- * @brief Sets what the next wlnk_nl80211_wiphy_list() calls return.
+ * @brief Sets what the next wlnk_nl80211_wiphy_list() and
+ *        wlnk_nl80211_wiphy_get() calls return.
+ *
+ * A get returns the wiphy with the asked index, or -ENODEV if there is none.
  *
  * @param ret 0 to succeed, or a negative errno to fail with.
  * @param wiphys The wiphys to report on success; may be NULL if @p n is 0.
@@ -27,8 +30,9 @@ struct fake_wiphy {
 void fake_nl80211_set(int ret, const struct fake_wiphy *wiphys, size_t n);
 
 /**
- * @brief Returns how many times wlnk_nl80211_wiphy_list() was called since
- *        the last fake_nl80211_set().
+ * @brief Returns how many times wlnk_nl80211_wiphy_list() or
+ *        wlnk_nl80211_wiphy_get() was called since the last
+ *        fake_nl80211_set().
  */
 unsigned int fake_nl80211_calls(void);
 
