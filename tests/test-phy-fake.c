@@ -158,6 +158,74 @@ static void test_free_one_phy_then_list(void **state)
     assert_null(phys);
 }
 
+static void test_by_index_rejects_null_out(void **state)
+{
+    (void)state;
+
+    fake_nl80211_set(0, NULL, 0);
+    assert_int_equal(wlnk_phy_by_index(0, NULL), WLNK_E_INVAL);
+    assert_int_equal(fake_nl80211_calls(), 0);
+}
+
+static void test_by_index_found(void **state)
+{
+    static const struct fake_wiphy wiphys[] = {
+        {0, "phy0"},
+        {3, "phy3"},
+    };
+    wlnk_phy_t *phy;
+
+    (void)state;
+
+    fake_nl80211_set(0, wiphys, 2);
+    assert_int_equal(wlnk_phy_by_index(3, &phy), WLNK_OK);
+    assert_non_null(phy);
+    assert_int_equal(wlnk_phy_index(phy), 3);
+    assert_string_equal(wlnk_phy_name(phy), "phy3");
+
+    wlnk_phy_free(&phy);
+    assert_null(phy);
+}
+
+static void test_by_index_not_found(void **state)
+{
+    static const struct fake_wiphy wiphys[] = {
+        {0, "phy0"},
+    };
+    static wlnk_phy_t *not_null;
+    wlnk_phy_t *phy = (wlnk_phy_t *)&not_null;
+
+    (void)state;
+
+    fake_nl80211_set(0, wiphys, 1);
+    assert_int_equal(wlnk_phy_by_index(1, &phy), WLNK_E_NOTFOUND);
+    assert_null(phy);
+}
+
+static void test_by_index_maps_errors(void **state)
+{
+    static const struct {
+        int ret;
+        wlnk_err_t err;
+    } cases[] = {
+        {-ENOMEM, WLNK_E_NOMEM},    {-ENOENT, WLNK_E_NOTSUP},
+        {-ENODEV, WLNK_E_NOTFOUND}, {-EINVAL, WLNK_E_SYSTEM},
+        {-EPROTO, WLNK_E_SYSTEM},   {-EPERM, WLNK_E_SYSTEM},
+        {-EIO, WLNK_E_SYSTEM},
+    };
+    static wlnk_phy_t *not_null;
+
+    (void)state;
+
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        wlnk_phy_t *phy = (wlnk_phy_t *)&not_null;
+
+        fake_nl80211_set(cases[i].ret, NULL, 0);
+        assert_int_equal(wlnk_phy_by_index(0, &phy), cases[i].err);
+        assert_null(phy);
+    }
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -169,6 +237,10 @@ int main(void)
         cmocka_unit_test(test_list_free_accepts_null),
         cmocka_unit_test(test_free_accepts_null),
         cmocka_unit_test(test_free_one_phy_then_list),
+        cmocka_unit_test(test_by_index_rejects_null_out),
+        cmocka_unit_test(test_by_index_found),
+        cmocka_unit_test(test_by_index_not_found),
+        cmocka_unit_test(test_by_index_maps_errors),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
