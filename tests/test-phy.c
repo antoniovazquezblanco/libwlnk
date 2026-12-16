@@ -89,12 +89,33 @@ static void test_by_index_not_found(void **state)
     assert_null(phy);
 }
 
+static void test_by_ifname_not_found(void **state)
+{
+    static const char *const names[] = {
+        "wlnk-none0", /* no such interface */
+        "lo",         /* not a Wi-Fi interface */
+    };
+
+    (void)state;
+
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        wlnk_phy_t *phy;
+        wlnk_err_t err = wlnk_phy_by_ifname(names[i], &phy);
+
+        if (err == WLNK_E_NOTSUP)
+            skip();
+        assert_int_equal(err, WLNK_E_NOTFOUND);
+        assert_null(phy);
+    }
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_list_is_well_formed),
         cmocka_unit_test(test_by_index_matches_list),
         cmocka_unit_test(test_by_index_not_found),
+        cmocka_unit_test(test_by_ifname_not_found),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
