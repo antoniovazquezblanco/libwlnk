@@ -252,17 +252,21 @@ void wlnk_nl80211_wiphy_list_free(struct wlnk_nl80211_wiphy **list, size_t n)
     *list = NULL;
 }
 
-int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
+/**
+ * @brief Gets the one wiphy that an nl80211 attribute selects.
+ *
+ * @param attr NL80211_ATTR_WIPHY or NL80211_ATTR_IFINDEX.
+ * @param value The wiphy index or the ifindex.
+ * @param out Set to the wiphy on success; left alone on failure.
+ * @return 0 or a negative errno.
+ */
+static int _get(int attr, uint32_t value, struct wlnk_nl80211_wiphy **out)
 {
     struct dump_state st = {0};
     struct nl_sock *sock;
     struct nl_msg *msg;
     int family;
     int ret;
-
-    if (!out)
-        return -EINVAL;
-    *out = NULL;
 
     ret = _open(&sock, &family, &st);
     if (ret < 0)
@@ -277,7 +281,7 @@ int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
     }
     if (!genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, family, 0, 0,
                      NL80211_CMD_GET_WIPHY, 0) ||
-        nla_put_u32(msg, NL80211_ATTR_WIPHY, index) < 0) {
+        nla_put_u32(msg, attr, value) < 0) {
         nlmsg_free(msg);
         ret = -ENOMEM;
         goto out;
@@ -294,7 +298,7 @@ int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
         ret = st.err;
     else if (ret < 0)
         ret = _errno_from_nl(ret);
-    else if (st.n != 1 || st.list[0].index != index)
+    else if (st.n != 1)
         ret = -EPROTO;
     else
         ret = 0;
@@ -308,6 +312,22 @@ int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
 out:
     wlnk_nl80211_wiphy_list_free(&st.list, st.n);
     nl_socket_free(sock);
+    return ret;
+}
+
+int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
+{
+    int ret;
+
+    if (!out)
+        return -EINVAL;
+    *out = NULL;
+
+    ret = _get(NL80211_ATTR_WIPHY, index, out);
+    if (ret == 0 && (*out)->index != index) {
+        wlnk_nl80211_wiphy_free(out);
+        ret = -EPROTO;
+    }
     return ret;
 }
 
