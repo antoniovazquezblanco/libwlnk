@@ -74,10 +74,25 @@ void wlnk_nl80211_wiphy_list_free(struct wlnk_nl80211_wiphy **list, size_t n)
     *list = NULL;
 }
 
+/** @brief Returns a copy of scripted wiphy @p i in @p out. */
+static int _copy(size_t i, struct wlnk_nl80211_wiphy **out)
+{
+    struct wlnk_nl80211_wiphy *wiphy = calloc(1, sizeof(*wiphy));
+
+    if (!wiphy)
+        return -ENOMEM;
+    wiphy->index = fake_wiphys[i].index;
+    wiphy->name = strdup(fake_wiphys[i].name);
+    if (!wiphy->name) {
+        free(wiphy);
+        return -ENOMEM;
+    }
+    *out = wiphy;
+    return 0;
+}
+
 int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
 {
-    struct wlnk_nl80211_wiphy *wiphy;
-
     fake_calls++;
     if (!out)
         return -EINVAL;
@@ -85,21 +100,25 @@ int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
     if (fake_ret < 0)
         return fake_ret;
 
-    for (size_t i = 0; i < fake_n; i++) {
-        if (fake_wiphys[i].index != index)
-            continue;
-        wiphy = calloc(1, sizeof(*wiphy));
-        if (!wiphy)
-            return -ENOMEM;
-        wiphy->index = index;
-        wiphy->name = strdup(fake_wiphys[i].name);
-        if (!wiphy->name) {
-            free(wiphy);
-            return -ENOMEM;
-        }
-        *out = wiphy;
-        return 0;
-    }
+    for (size_t i = 0; i < fake_n; i++)
+        if (fake_wiphys[i].index == index)
+            return _copy(i, out);
+    return -ENODEV;
+}
+
+int wlnk_nl80211_wiphy_get_by_ifname(const char *ifname,
+                                     struct wlnk_nl80211_wiphy **out)
+{
+    fake_calls++;
+    if (!ifname || !out)
+        return -EINVAL;
+    *out = NULL;
+    if (fake_ret < 0)
+        return fake_ret;
+
+    for (size_t i = 0; i < fake_n; i++)
+        if (fake_wiphys[i].ifname && strcmp(fake_wiphys[i].ifname, ifname) == 0)
+            return _copy(i, out);
     return -ENODEV;
 }
 

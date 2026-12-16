@@ -45,8 +45,8 @@ static void test_list_empty(void **state)
 static void test_list_two_phys(void **state)
 {
     static const struct fake_wiphy wiphys[] = {
-        {0, "phy0"},
-        {3, "phy3"},
+        {0, "phy0", NULL},
+        {3, "phy3", NULL},
     };
     wlnk_phy_t **phys;
     size_t n = 99;
@@ -73,7 +73,7 @@ static void test_list_two_phys(void **state)
 static void test_list_count_is_optional(void **state)
 {
     static const struct fake_wiphy wiphys[] = {
-        {0, "phy0"},
+        {0, "phy0", NULL},
     };
     wlnk_phy_t **phys;
 
@@ -138,9 +138,9 @@ static void test_free_accepts_null(void **state)
 static void test_free_one_phy_then_list(void **state)
 {
     static const struct fake_wiphy wiphys[] = {
-        {0, "phy0"},
-        {1, "phy1"},
-        {2, "phy2"},
+        {0, "phy0", NULL},
+        {1, "phy1", NULL},
+        {2, "phy2", NULL},
     };
     wlnk_phy_t **phys;
 
@@ -170,8 +170,8 @@ static void test_by_index_rejects_null_out(void **state)
 static void test_by_index_found(void **state)
 {
     static const struct fake_wiphy wiphys[] = {
-        {0, "phy0"},
-        {3, "phy3"},
+        {0, "phy0", NULL},
+        {3, "phy3", NULL},
     };
     wlnk_phy_t *phy;
 
@@ -190,7 +190,7 @@ static void test_by_index_found(void **state)
 static void test_by_index_not_found(void **state)
 {
     static const struct fake_wiphy wiphys[] = {
-        {0, "phy0"},
+        {0, "phy0", NULL},
     };
     static wlnk_phy_t *not_null;
     wlnk_phy_t *phy = (wlnk_phy_t *)&not_null;
