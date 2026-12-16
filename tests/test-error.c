@@ -23,8 +23,8 @@ static void test_strerror_ok(void **state)
 static void test_strerror_codes_are_distinct(void **state)
 {
     static const wlnk_err_t codes[] = {
-        WLNK_OK,       WLNK_E_INVAL,  WLNK_E_NOMEM,
-        WLNK_E_NOTSUP, WLNK_E_SYSTEM, (wlnk_err_t)-1000,
+        WLNK_OK,       WLNK_E_INVAL,    WLNK_E_NOMEM,      WLNK_E_NOTSUP,
+        WLNK_E_SYSTEM, WLNK_E_NOTFOUND, (wlnk_err_t)-1000,
     };
     const size_t n = sizeof(codes) / sizeof(codes[0]);
 
