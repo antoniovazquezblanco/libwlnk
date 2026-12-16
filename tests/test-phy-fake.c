@@ -124,6 +124,40 @@ static void test_list_free_accepts_null(void **state)
     assert_null(phys);
 }
 
+static void test_free_accepts_null(void **state)
+{
+    wlnk_phy_t *phy = NULL;
+
+    (void)state;
+
+    wlnk_phy_free(NULL);
+    wlnk_phy_free(&phy);
+    assert_null(phy);
+}
+
+static void test_free_one_phy_then_list(void **state)
+{
+    static const struct fake_wiphy wiphys[] = {
+        {0, "phy0"},
+        {1, "phy1"},
+        {2, "phy2"},
+    };
+    wlnk_phy_t **phys;
+
+    (void)state;
+
+    fake_nl80211_set(0, wiphys, 3);
+    assert_int_equal(wlnk_phy_list(&phys, NULL), WLNK_OK);
+
+    wlnk_phy_free(&phys[1]);
+    assert_null(phys[1]);
+    assert_string_equal(wlnk_phy_name(phys[2]), "phy2");
+
+    /* Skips the NULL slot and still frees phy2; ASan reports any leak */
+    wlnk_phy_list_free(&phys);
+    assert_null(phys);
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -133,6 +167,8 @@ int main(void)
         cmocka_unit_test(test_list_count_is_optional),
         cmocka_unit_test(test_list_maps_errors),
         cmocka_unit_test(test_list_free_accepts_null),
+        cmocka_unit_test(test_free_accepts_null),
+        cmocka_unit_test(test_free_one_phy_then_list),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
