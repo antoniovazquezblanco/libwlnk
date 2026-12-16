@@ -128,6 +128,21 @@ WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_ifname(const char *ifname,
                                               wlnk_phy_t **out);
 
 /**
+ * @brief Looks a phy up by its name.
+ *
+ * Needs no privileges. nl80211 can't look a phy up by name, so this lists
+ * every phy and picks the one with this name.
+ *
+ * @param name The phy name, such as "phy0".
+ * @param out Set to the phy, or to NULL on failure. Free it with
+ *            wlnk_phy_free().
+ * @return ::WLNK_OK; ::WLNK_E_INVAL if @p name or @p out is NULL;
+ *         ::WLNK_E_NOTFOUND if no phy has this name; ::WLNK_E_NOMEM;
+ *         ::WLNK_E_NOTSUP if the kernel has no nl80211; or ::WLNK_E_SYSTEM.
+ */
+WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_name(const char *name, wlnk_phy_t **out);
+
+/**
  * @brief Frees a phy.
  *
  * Meant for phys from the lookups. A phy in a list belongs to the list; if

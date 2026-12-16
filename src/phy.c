@@ -7,6 +7,7 @@
 
 #include <errno.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "export.h"
 #include "nl80211.h"
@@ -178,6 +179,34 @@ WLNK_EXPORT wlnk_err_t wlnk_phy_by_ifname(const char *ifname, wlnk_phy_t **out)
 
     ret = wlnk_nl80211_wiphy_get_by_ifname(ifname, &wiphy);
     return _phy_from_get(ret, wiphy, out);
+}
+
+WLNK_EXPORT wlnk_err_t wlnk_phy_by_name(const char *name, wlnk_phy_t **out)
+{
+    struct wlnk_nl80211_wiphy *wiphys;
+    wlnk_err_t err = WLNK_E_NOTFOUND;
+    size_t count;
+    int ret;
+
+    if (!out)
+        return WLNK_E_INVAL;
+    *out = NULL;
+    if (!name)
+        return WLNK_E_INVAL;
+
+    /* nl80211 has no lookup by name: list every wiphy and pick one */
+    ret = wlnk_nl80211_wiphy_list(&wiphys, &count);
+    if (ret < 0)
+        return _err_from_errno(ret);
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(wiphys[i].name, name) != 0)
+            continue;
+        *out = _phy_from_wiphy(&wiphys[i]);
+        err = *out ? WLNK_OK : WLNK_E_NOMEM;
+        break;
+    }
+    wlnk_nl80211_wiphy_list_free(&wiphys, count);
+    return err;
 }
 
 WLNK_EXPORT void wlnk_phy_free(wlnk_phy_t **phy)
