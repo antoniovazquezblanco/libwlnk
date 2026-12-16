@@ -110,6 +110,45 @@ static void test_by_ifname_not_found(void **state)
     }
 }
 
+static void test_by_name_matches_list(void **state)
+{
+    wlnk_phy_t **phys;
+    wlnk_err_t err;
+
+    (void)state;
+
+    err = wlnk_phy_list(&phys, NULL);
+    if (err == WLNK_E_NOTSUP)
+        skip();
+    assert_int_equal(err, WLNK_OK);
+
+    for (wlnk_phy_t **p = phys; *p; p++) {
+        wlnk_phy_t *phy;
+
+        assert_int_equal(wlnk_phy_by_name(wlnk_phy_name(*p), &phy), WLNK_OK);
+        assert_int_equal(wlnk_phy_index(phy), wlnk_phy_index(*p));
+        assert_string_equal(wlnk_phy_name(phy), wlnk_phy_name(*p));
+        wlnk_phy_free(&phy);
+    }
+
+    wlnk_phy_list_free(&phys);
+}
+
+static void test_by_name_not_found(void **state)
+{
+    wlnk_phy_t *phy;
+    wlnk_err_t err;
+
+    (void)state;
+
+    /* Not a valid wiphy name, so no phy can have it */
+    err = wlnk_phy_by_name("", &phy);
+    if (err == WLNK_E_NOTSUP)
+        skip();
+    assert_int_equal(err, WLNK_E_NOTFOUND);
+    assert_null(phy);
+}
+
 /** @brief Returns the phy in @p phys with this index, or NULL. */
 static const wlnk_phy_t *_find_phy(wlnk_phy_t **phys, uint32_t index)
 {
@@ -163,6 +202,8 @@ int main(void)
         cmocka_unit_test(test_by_index_not_found),
         cmocka_unit_test(test_by_ifname_not_found),
         cmocka_unit_test(test_by_ifname_matches_list),
+        cmocka_unit_test(test_by_name_matches_list),
+        cmocka_unit_test(test_by_name_not_found),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
