@@ -42,6 +42,15 @@ test('phy-fake',
   ),
 )
 
+test('sysfs-parse',
+  executable('test-sysfs-parse',
+    'test-sysfs-parse.c',
+    include_directories: libwlnk_inc,
+    link_with: libwlnk_sysfs,
+    dependencies: cmocka_dep,
+  ),
+)
+
 test('version',
   executable('test-version',
     'test-version.c',

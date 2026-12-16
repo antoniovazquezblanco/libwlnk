@@ -13,6 +13,12 @@ libwlnk_nl80211 = static_library('wlnk-nl80211',
   gnu_symbol_visibility: 'hidden',
 )
 
+libwlnk_sysfs = static_library('wlnk-sysfs',
+  'sysfs.c',
+  include_directories: libwlnk_inc,
+  gnu_symbol_visibility: 'hidden',
+)
+
 libwlnk_soversion = meson.project_version().split('.')[0]
 libwlnk_version_h = vcs_tag(
   command: [meson.project_source_root() / 'meson_version.sh'],
