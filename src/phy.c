@@ -72,6 +72,26 @@ static wlnk_phy_t *_phy_from_wiphy(struct wlnk_nl80211_wiphy *wiphy)
     return phy;
 }
 
+/**
+ * @brief Finishes a lookup: turns the result of a wiphy get into a phy.
+ *
+ * @param ret What the get returned; -ENODEV means no such phy.
+ * @param wiphy The wiphy it returned on success; freed here.
+ * @param out Set to the phy on success; left NULL otherwise.
+ */
+static wlnk_err_t _phy_from_get(int ret, struct wlnk_nl80211_wiphy *wiphy,
+                                wlnk_phy_t **out)
+{
+    if (ret == -ENODEV)
+        return WLNK_E_NOTFOUND;
+    if (ret < 0)
+        return _err_from_errno(ret);
+
+    *out = _phy_from_wiphy(wiphy);
+    wlnk_nl80211_wiphy_free(&wiphy);
+    return *out ? WLNK_OK : WLNK_E_NOMEM;
+}
+
 WLNK_EXPORT wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n)
 {
     struct wlnk_nl80211_wiphy *wiphys;
@@ -142,14 +162,7 @@ WLNK_EXPORT wlnk_err_t wlnk_phy_by_index(uint32_t index, wlnk_phy_t **out)
     *out = NULL;
 
     ret = wlnk_nl80211_wiphy_get(index, &wiphy);
-    if (ret == -ENODEV)
-        return WLNK_E_NOTFOUND;
-    if (ret < 0)
-        return _err_from_errno(ret);
-
-    *out = _phy_from_wiphy(wiphy);
-    wlnk_nl80211_wiphy_free(&wiphy);
-    return *out ? WLNK_OK : WLNK_E_NOMEM;
+    return _phy_from_get(ret, wiphy, out);
 }
 
 WLNK_EXPORT void wlnk_phy_free(wlnk_phy_t **phy)
