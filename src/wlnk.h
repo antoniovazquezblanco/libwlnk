@@ -112,6 +112,22 @@ void wlnk_phy_list_free(wlnk_phy_t ***phys);
 WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_index(uint32_t index, wlnk_phy_t **out);
 
 /**
+ * @brief Looks up the phy of a network interface.
+ *
+ * Needs no privileges. Asks the kernel about this interface only.
+ *
+ * @param ifname The interface name, such as "wlan0".
+ * @param out Set to the phy, or to NULL on failure. Free it with
+ *            wlnk_phy_free().
+ * @return ::WLNK_OK; ::WLNK_E_INVAL if @p ifname or @p out is NULL;
+ *         ::WLNK_E_NOTFOUND if there is no interface with this name or it is
+ *         not a Wi-Fi interface; ::WLNK_E_NOMEM; ::WLNK_E_NOTSUP if the
+ *         kernel has no nl80211; or ::WLNK_E_SYSTEM.
+ */
+WLNK_MUST_CHECK wlnk_err_t wlnk_phy_by_ifname(const char *ifname,
+                                              wlnk_phy_t **out);
+
+/**
  * @brief Frees a phy.
  *
  * Meant for phys from the lookups. A phy in a list belongs to the list; if

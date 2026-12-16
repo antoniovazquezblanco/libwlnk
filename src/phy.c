@@ -165,6 +165,21 @@ WLNK_EXPORT wlnk_err_t wlnk_phy_by_index(uint32_t index, wlnk_phy_t **out)
     return _phy_from_get(ret, wiphy, out);
 }
 
+WLNK_EXPORT wlnk_err_t wlnk_phy_by_ifname(const char *ifname, wlnk_phy_t **out)
+{
+    struct wlnk_nl80211_wiphy *wiphy;
+    int ret;
+
+    if (!out)
+        return WLNK_E_INVAL;
+    *out = NULL;
+    if (!ifname)
+        return WLNK_E_INVAL;
+
+    ret = wlnk_nl80211_wiphy_get_by_ifname(ifname, &wiphy);
+    return _phy_from_get(ret, wiphy, out);
+}
+
 WLNK_EXPORT void wlnk_phy_free(wlnk_phy_t **phy)
 {
     if (!phy)
