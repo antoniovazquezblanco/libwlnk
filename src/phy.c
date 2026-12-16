@@ -55,6 +55,23 @@ static void _phy_destroy(wlnk_phy_t *phy)
     free(phy);
 }
 
+/**
+ * @brief Makes a phy from a wiphy, taking over its name.
+ *
+ * @return The phy, or NULL if out of memory; the wiphy is unchanged then.
+ */
+static wlnk_phy_t *_phy_from_wiphy(struct wlnk_nl80211_wiphy *wiphy)
+{
+    wlnk_phy_t *phy = malloc(sizeof(*phy));
+
+    if (!phy)
+        return NULL;
+    phy->index = wiphy->index;
+    phy->name = wiphy->name;
+    wiphy->name = NULL;
+    return phy;
+}
+
 WLNK_EXPORT wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n)
 {
     struct wlnk_nl80211_wiphy *wiphys;
@@ -87,18 +104,12 @@ WLNK_EXPORT wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n)
     phys = list->phys;
 
     for (size_t i = 0; i < count; i++) {
-        wlnk_phy_t *phy = malloc(sizeof(*phy));
-
-        if (!phy) {
+        list->phys[i] = _phy_from_wiphy(&wiphys[i]);
+        if (!list->phys[i]) {
             wlnk_nl80211_wiphy_list_free(&wiphys, count);
             wlnk_phy_list_free(&phys);
             return WLNK_E_NOMEM;
         }
-        /* The phy takes over the name */
-        phy->index = wiphys[i].index;
-        phy->name = wiphys[i].name;
-        wiphys[i].name = NULL;
-        list->phys[i] = phy;
     }
     wlnk_nl80211_wiphy_list_free(&wiphys, count);
 
