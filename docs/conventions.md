@@ -44,3 +44,16 @@ A shallow clone without tags gets `0.0.0+N.g<hash>`.
 | `Z` | Update when only fixes are made |
 
 Incrementing a field resets the fields to its right to 0.
+
+## API standards
+
+The public API follows these rules.
+
+- Functions return a `wlnk_err_t` if the operation can fail.
+- Function results go through the last parameter.
+- Function results are set to NULL on failure.
+- The library keeps no hidden state, such as a context object.
+- Lists are NULL-terminated arrays, with an optional count.
+- Free functions take the address of the pointer and set it to NULL.
+- Passing NULL to free functions does nothing.
+
