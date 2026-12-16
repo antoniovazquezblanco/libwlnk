@@ -6,6 +6,7 @@
 #include "nl80211.h"
 
 #include <errno.h>
+#include <net/if.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -329,6 +330,29 @@ int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
         ret = -EPROTO;
     }
     return ret;
+}
+
+int wlnk_nl80211_wiphy_get_by_ifname(const char *ifname,
+                                     struct wlnk_nl80211_wiphy **out)
+{
+    unsigned int ifindex;
+    int ret;
+
+    if (!ifname || !out)
+        return -EINVAL;
+    *out = NULL;
+
+    ifindex = if_nametoindex(ifname);
+    if (ifindex == 0) {
+        if (errno == ENODEV || errno == ENXIO)
+            return -ENODEV;
+        return errno > 0 ? -errno : -EIO;
+    }
+
+    ret = _get(NL80211_ATTR_IFINDEX, ifindex, out);
+    /* The request is well formed, so the kernel's -EINVAL means the
+     * interface has no wiphy: it is not a Wi-Fi interface */
+    return ret == -EINVAL ? -ENODEV : ret;
 }
 
 void wlnk_nl80211_wiphy_free(struct wlnk_nl80211_wiphy **wiphy)

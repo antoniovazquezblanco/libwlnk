@@ -63,6 +63,24 @@ void wlnk_nl80211_wiphy_list_free(struct wlnk_nl80211_wiphy **list, size_t n);
 int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out);
 
 /**
+ * @brief Gets the wiphy of a network interface.
+ *
+ * @param ifname Interface name, such as "wlan0".
+ * @param out Set to the wiphy, or to NULL on failure. Free it with
+ *            wlnk_nl80211_wiphy_free().
+ * @return 0 on success, or a negative errno:
+ *         - -EINVAL if @p ifname or @p out is NULL;
+ *         - -ENOMEM if an allocation failed;
+ *         - -ENOENT if the kernel has no nl80211 (no cfg80211);
+ *         - -ENODEV if there is no interface with this name, or it is not a
+ *           Wi-Fi interface (the kernel says -EINVAL for that);
+ *         - -EPROTO if the reply from the kernel can't be used;
+ *         - the kernel's own errno if it reported one, otherwise -EIO.
+ */
+int wlnk_nl80211_wiphy_get_by_ifname(const char *ifname,
+                                     struct wlnk_nl80211_wiphy **out);
+
+/**
  * @brief Frees a wiphy from wlnk_nl80211_wiphy_get() and sets it to NULL.
  *
  * @param wiphy Address of the wiphy. Passing NULL, or the address of a NULL
