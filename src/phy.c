@@ -121,6 +121,14 @@ WLNK_EXPORT void wlnk_phy_list_free(wlnk_phy_t ***phys)
     *phys = NULL;
 }
 
+WLNK_EXPORT void wlnk_phy_free(wlnk_phy_t **phy)
+{
+    if (!phy)
+        return;
+    _phy_destroy(*phy);
+    *phy = NULL;
+}
+
 WLNK_EXPORT uint32_t wlnk_phy_index(const wlnk_phy_t *phy)
 {
     return phy->index;

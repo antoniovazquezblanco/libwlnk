@@ -97,6 +97,18 @@ WLNK_MUST_CHECK wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n);
 void wlnk_phy_list_free(wlnk_phy_t ***phys);
 
 /**
+ * @brief Frees a phy.
+ *
+ * Meant for phys from the lookups. A phy in a list belongs to the list; if
+ * it is freed anyway through its slot, as in wlnk_phy_free(&phys[i]), the
+ * slot becomes NULL and wlnk_phy_list_free() skips it.
+ *
+ * @param phy Address of the phy; set to NULL. Passing NULL, or the address
+ *            of a NULL phy, does nothing.
+ */
+void wlnk_phy_free(wlnk_phy_t **phy);
+
+/**
  * @brief Returns the index of a phy, the number in "phy0".
  *
  * @param phy A phy. Must not be NULL.
