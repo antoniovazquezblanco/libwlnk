@@ -125,6 +125,45 @@ static int _compare_index(const void *a, const void *b)
 }
 
 /**
+ * @brief Opens an nl80211 socket whose callbacks fill @p st.
+ *
+ * @param sock Set to the socket on success. Free it with nl_socket_free().
+ * @param family Set to the nl80211 family id on success.
+ * @return 0 or a negative errno.
+ */
+static int _open(struct nl_sock **sock, int *family, struct dump_state *st)
+{
+    struct nl_sock *s;
+    int ret;
+
+    s = nl_socket_alloc();
+    if (!s)
+        return -ENOMEM;
+    ret = genl_connect(s);
+    if (ret < 0)
+        goto fail;
+
+    ret = genl_ctrl_resolve(s, "nl80211");
+    if (ret < 0)
+        goto fail;
+    *family = ret;
+
+    ret = nl_socket_modify_cb(s, NL_CB_VALID, NL_CB_CUSTOM, _on_wiphy, st);
+    if (ret < 0)
+        goto fail;
+    ret = nl_socket_modify_err_cb(s, NL_CB_CUSTOM, _on_error, st);
+    if (ret < 0)
+        goto fail;
+
+    *sock = s;
+    return 0;
+
+fail:
+    nl_socket_free(s);
+    return _errno_from_nl(ret);
+}
+
+/**
  * @brief Runs one wiphy dump on a connected socket.
  *
  * @return 0, a negative errno, or 1 if the dump was interrupted by a wiphy
@@ -171,28 +210,9 @@ int wlnk_nl80211_wiphy_list(struct wlnk_nl80211_wiphy **out, size_t *n)
     *out = NULL;
     *n = 0;
 
-    sock = nl_socket_alloc();
-    if (!sock)
-        return -ENOMEM;
-    ret = genl_connect(sock);
-    if (ret < 0) {
-        ret = _errno_from_nl(ret);
-        goto out;
-    }
-
-    family = genl_ctrl_resolve(sock, "nl80211");
-    if (family < 0) {
-        ret = _errno_from_nl(family);
-        goto out;
-    }
-
-    ret = nl_socket_modify_cb(sock, NL_CB_VALID, NL_CB_CUSTOM, _on_wiphy, &st);
-    if (ret >= 0)
-        ret = nl_socket_modify_err_cb(sock, NL_CB_CUSTOM, _on_error, &st);
-    if (ret < 0) {
-        ret = _errno_from_nl(ret);
-        goto out;
-    }
+    ret = _open(&sock, &family, &st);
+    if (ret < 0)
+        return ret;
 
     for (int attempt = 0; attempt < DUMP_ATTEMPTS; attempt++) {
         wlnk_nl80211_wiphy_list_free(&st.list, st.n);
