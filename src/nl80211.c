@@ -251,3 +251,67 @@ void wlnk_nl80211_wiphy_list_free(struct wlnk_nl80211_wiphy **list, size_t n)
     free(*list);
     *list = NULL;
 }
+
+int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out)
+{
+    struct dump_state st = {0};
+    struct nl_sock *sock;
+    struct nl_msg *msg;
+    int family;
+    int ret;
+
+    if (!out)
+        return -EINVAL;
+    *out = NULL;
+
+    ret = _open(&sock, &family, &st);
+    if (ret < 0)
+        return ret;
+    /* The reply or an error is all we read: no ACK after it */
+    nl_socket_disable_auto_ack(sock);
+
+    msg = nlmsg_alloc();
+    if (!msg) {
+        ret = -ENOMEM;
+        goto out;
+    }
+    if (!genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, family, 0, 0,
+                     NL80211_CMD_GET_WIPHY, 0) ||
+        nla_put_u32(msg, NL80211_ATTR_WIPHY, index) < 0) {
+        nlmsg_free(msg);
+        ret = -ENOMEM;
+        goto out;
+    }
+    ret = nl_send_auto(sock, msg);
+    nlmsg_free(msg);
+    if (ret < 0) {
+        ret = _errno_from_nl(ret);
+        goto out;
+    }
+
+    ret = nl_recvmsgs_default(sock);
+    if (st.err != 0)
+        ret = st.err;
+    else if (ret < 0)
+        ret = _errno_from_nl(ret);
+    else if (st.n != 1 || st.list[0].index != index)
+        ret = -EPROTO;
+    else
+        ret = 0;
+    if (ret < 0)
+        goto out;
+
+    *out = st.list;
+    st.list = NULL;
+    st.n = 0;
+
+out:
+    wlnk_nl80211_wiphy_list_free(&st.list, st.n);
+    nl_socket_free(sock);
+    return ret;
+}
+
+void wlnk_nl80211_wiphy_free(struct wlnk_nl80211_wiphy **wiphy)
+{
+    wlnk_nl80211_wiphy_list_free(wiphy, 1);
+}

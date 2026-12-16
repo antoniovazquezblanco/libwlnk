@@ -46,4 +46,28 @@ int wlnk_nl80211_wiphy_list(struct wlnk_nl80211_wiphy **out, size_t *n);
  */
 void wlnk_nl80211_wiphy_list_free(struct wlnk_nl80211_wiphy **list, size_t n);
 
+/**
+ * @brief Gets one wiphy by its index.
+ *
+ * @param index Wiphy index, the number in "phy0".
+ * @param out Set to the wiphy, or to NULL on failure. Free it with
+ *            wlnk_nl80211_wiphy_free().
+ * @return 0 on success, or a negative errno:
+ *         - -EINVAL if @p out is NULL;
+ *         - -ENOMEM if an allocation failed;
+ *         - -ENOENT if the kernel has no nl80211 (no cfg80211);
+ *         - -ENODEV if no wiphy has this index;
+ *         - -EPROTO if the reply from the kernel can't be used;
+ *         - the kernel's own errno if it reported one, otherwise -EIO.
+ */
+int wlnk_nl80211_wiphy_get(uint32_t index, struct wlnk_nl80211_wiphy **out);
+
+/**
+ * @brief Frees a wiphy from wlnk_nl80211_wiphy_get() and sets it to NULL.
+ *
+ * @param wiphy Address of the wiphy. Passing NULL, or the address of a NULL
+ *              wiphy, does nothing.
+ */
+void wlnk_nl80211_wiphy_free(struct wlnk_nl80211_wiphy **wiphy);
+
 #endif /* WLNK_NL80211_H */
