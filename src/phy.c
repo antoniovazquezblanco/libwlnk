@@ -28,7 +28,7 @@ struct phy_list {
 };
 
 /** @brief Turns a negative errno from an internal layer into a status. */
-static wlnk_err_t err_from_errno(int ret)
+static wlnk_err_t _err_from_errno(int ret)
 {
     switch (ret) {
     case 0:
@@ -42,12 +42,12 @@ static wlnk_err_t err_from_errno(int ret)
     }
 }
 
-static struct phy_list *list_from_phys(wlnk_phy_t **phys)
+static struct phy_list *_list_from_phys(wlnk_phy_t **phys)
 {
     return (struct phy_list *)((char *)phys - offsetof(struct phy_list, phys));
 }
 
-static void phy_destroy(wlnk_phy_t *phy)
+static void _phy_destroy(wlnk_phy_t *phy)
 {
     if (!phy)
         return;
@@ -71,7 +71,7 @@ WLNK_EXPORT wlnk_err_t wlnk_phy_list(wlnk_phy_t ***out, size_t *n)
 
     ret = wlnk_nl80211_wiphy_list(&wiphys, &count);
     if (ret < 0)
-        return err_from_errno(ret);
+        return _err_from_errno(ret);
 
     if (count > (SIZE_MAX - sizeof(*list)) / sizeof(list->phys[0]) - 1) {
         wlnk_nl80211_wiphy_list_free(&wiphys, count);
@@ -114,9 +114,9 @@ WLNK_EXPORT void wlnk_phy_list_free(wlnk_phy_t ***phys)
 
     if (!phys || !*phys)
         return;
-    list = list_from_phys(*phys);
+    list = _list_from_phys(*phys);
     for (size_t i = 0; i < list->n; i++)
-        phy_destroy(list->phys[i]);
+        _phy_destroy(list->phys[i]);
     free(list);
     *phys = NULL;
 }

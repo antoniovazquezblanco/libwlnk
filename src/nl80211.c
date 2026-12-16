@@ -26,7 +26,7 @@ struct dump_state {
 };
 
 /** @brief Turns a negative libnl error code into a negative errno. */
-static int errno_from_nl(int nlerr)
+static int _errno_from_nl(int nlerr)
 {
     switch (nlerr) {
     case -NLE_NOMEM:
@@ -44,7 +44,7 @@ static int errno_from_nl(int nlerr)
     }
 }
 
-static int find_index(const struct dump_state *st, uint32_t index)
+static int _find_index(const struct dump_state *st, uint32_t index)
 {
     for (size_t i = 0; i < st->n; i++)
         if (st->list[i].index == index)
@@ -52,8 +52,8 @@ static int find_index(const struct dump_state *st, uint32_t index)
     return 0;
 }
 
-static int append(struct dump_state *st, uint32_t index,
-                  const struct nlattr *name_attr)
+static int _append(struct dump_state *st, uint32_t index,
+                   const struct nlattr *name_attr)
 {
     const char *name = nla_data(name_attr);
     int len = nla_len(name_attr);
@@ -84,7 +84,7 @@ static int append(struct dump_state *st, uint32_t index,
     return 0;
 }
 
-static int on_wiphy(struct nl_msg *msg, void *arg)
+static int _on_wiphy(struct nl_msg *msg, void *arg)
 {
     struct dump_state *st = arg;
     struct nlattr *tb[NL80211_ATTR_MAX + 1];
@@ -99,15 +99,15 @@ static int on_wiphy(struct nl_msg *msg, void *arg)
     index = nla_get_u32(tb[NL80211_ATTR_WIPHY]);
 
     /* A split dump sends several messages per wiphy: keep the first */
-    if (find_index(st, index))
+    if (_find_index(st, index))
         return NL_OK;
 
-    st->err = append(st, index, tb[NL80211_ATTR_WIPHY_NAME]);
+    st->err = _append(st, index, tb[NL80211_ATTR_WIPHY_NAME]);
     return st->err == 0 ? NL_OK : NL_STOP;
 }
 
 /** @brief Keeps the errno from an error the kernel sends back. */
-static int on_error(struct sockaddr_nl *nla, struct nlmsgerr *nlerr, void *arg)
+static int _on_error(struct sockaddr_nl *nla, struct nlmsgerr *nlerr, void *arg)
 {
     struct dump_state *st = arg;
 
@@ -116,7 +116,7 @@ static int on_error(struct sockaddr_nl *nla, struct nlmsgerr *nlerr, void *arg)
     return NL_STOP;
 }
 
-static int compare_index(const void *a, const void *b)
+static int _compare_index(const void *a, const void *b)
 {
     const struct wlnk_nl80211_wiphy *wa = a;
     const struct wlnk_nl80211_wiphy *wb = b;
@@ -130,7 +130,7 @@ static int compare_index(const void *a, const void *b)
  * @return 0, a negative errno, or 1 if the dump was interrupted by a wiphy
  *         change and should be tried again.
  */
-static int dump_once(struct nl_sock *sock, int family, struct dump_state *st)
+static int _dump_once(struct nl_sock *sock, int family, struct dump_state *st)
 {
     struct nl_msg *msg;
     int ret;
@@ -147,7 +147,7 @@ static int dump_once(struct nl_sock *sock, int family, struct dump_state *st)
     ret = nl_send_auto(sock, msg);
     nlmsg_free(msg);
     if (ret < 0)
-        return errno_from_nl(ret);
+        return _errno_from_nl(ret);
 
     ret = nl_recvmsgs_default(sock);
     if (st->err != 0)
@@ -155,7 +155,7 @@ static int dump_once(struct nl_sock *sock, int family, struct dump_state *st)
     if (ret == -NLE_DUMP_INTR)
         return 1;
     if (ret < 0)
-        return errno_from_nl(ret);
+        return _errno_from_nl(ret);
     return 0;
 }
 
@@ -176,21 +176,21 @@ int wlnk_nl80211_wiphy_list(struct wlnk_nl80211_wiphy **out, size_t *n)
         return -ENOMEM;
     ret = genl_connect(sock);
     if (ret < 0) {
-        ret = errno_from_nl(ret);
+        ret = _errno_from_nl(ret);
         goto out;
     }
 
     family = genl_ctrl_resolve(sock, "nl80211");
     if (family < 0) {
-        ret = errno_from_nl(family);
+        ret = _errno_from_nl(family);
         goto out;
     }
 
-    ret = nl_socket_modify_cb(sock, NL_CB_VALID, NL_CB_CUSTOM, on_wiphy, &st);
+    ret = nl_socket_modify_cb(sock, NL_CB_VALID, NL_CB_CUSTOM, _on_wiphy, &st);
     if (ret >= 0)
-        ret = nl_socket_modify_err_cb(sock, NL_CB_CUSTOM, on_error, &st);
+        ret = nl_socket_modify_err_cb(sock, NL_CB_CUSTOM, _on_error, &st);
     if (ret < 0) {
-        ret = errno_from_nl(ret);
+        ret = _errno_from_nl(ret);
         goto out;
     }
 
@@ -200,7 +200,7 @@ int wlnk_nl80211_wiphy_list(struct wlnk_nl80211_wiphy **out, size_t *n)
         st.cap = 0;
         st.err = 0;
 
-        ret = dump_once(sock, family, &st);
+        ret = _dump_once(sock, family, &st);
         if (ret != 1)
             break;
     }
@@ -210,7 +210,7 @@ int wlnk_nl80211_wiphy_list(struct wlnk_nl80211_wiphy **out, size_t *n)
         goto out;
 
     if (st.n > 1)
-        qsort(st.list, st.n, sizeof(*st.list), compare_index);
+        qsort(st.list, st.n, sizeof(*st.list), _compare_index);
     *out = st.list;
     *n = st.n;
     st.list = NULL;
