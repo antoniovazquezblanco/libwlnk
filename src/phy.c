@@ -132,6 +132,26 @@ WLNK_EXPORT void wlnk_phy_list_free(wlnk_phy_t ***phys)
     *phys = NULL;
 }
 
+WLNK_EXPORT wlnk_err_t wlnk_phy_by_index(uint32_t index, wlnk_phy_t **out)
+{
+    struct wlnk_nl80211_wiphy *wiphy;
+    int ret;
+
+    if (!out)
+        return WLNK_E_INVAL;
+    *out = NULL;
+
+    ret = wlnk_nl80211_wiphy_get(index, &wiphy);
+    if (ret == -ENODEV)
+        return WLNK_E_NOTFOUND;
+    if (ret < 0)
+        return _err_from_errno(ret);
+
+    *out = _phy_from_wiphy(wiphy);
+    wlnk_nl80211_wiphy_free(&wiphy);
+    return *out ? WLNK_OK : WLNK_E_NOMEM;
+}
+
 WLNK_EXPORT void wlnk_phy_free(wlnk_phy_t **phy)
 {
     if (!phy)
