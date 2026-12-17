@@ -32,5 +32,6 @@ add_project_arguments(cc.get_supported_arguments([
   ]), language: 'c')
 
 subdir('src')
-subdir('tests')
+# Before tests, which also test the tools
 subdir('tools')
+subdir('tests')

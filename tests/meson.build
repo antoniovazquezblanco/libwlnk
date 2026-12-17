@@ -62,3 +62,8 @@ test('version',
     dependencies: [libwlnk_dep, cmocka_dep],
   ),
 )
+
+# The wlnk tool, when it is built
+if is_variable('wlnk_tool')
+  test('wlnk', find_program('test-wlnk.sh'), args: [wlnk_tool])
+endif
