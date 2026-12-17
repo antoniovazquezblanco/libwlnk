@@ -8,12 +8,18 @@ permissions:
 
 jobs:
   compilers:
-    name: ${{ matrix.cc }}
+    name: ${{ matrix.cc }} (${{ matrix.config }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         cc: [gcc, clang]
+        config: [default, static]
+        include:
+          - config: default
+            extra: ''
+          - config: static
+            extra: --default-library=static
     env:
       CC: ${{ matrix.cc }}
     steps:
@@ -28,7 +34,7 @@ jobs:
           sudo apt-get install -y ninja-build clang libcmocka-dev libnl-genl-3-dev
           pipx install meson
       - name: Configure
-        run: meson setup build --werror -Dtests=enabled
+        run: meson setup build --werror -Dtests=enabled ${{ matrix.extra }}
       - name: Build
         run: meson compile -C build
       - name: Test
