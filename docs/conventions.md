@@ -57,7 +57,6 @@ The public API follows these rules.
 - Free functions take the address of the pointer and set it to NULL.
 - Passing NULL to free functions does nothing.
 
-
 ## Code style
 
 - Public functions start with `wlnk_`.
