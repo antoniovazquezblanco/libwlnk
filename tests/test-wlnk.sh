@@ -3,7 +3,8 @@
 # SPDX-FileCopyrightText: 2026 Antonio Vázquez Blanco
 #
 # test-wlnk.sh
-# Smoke test of the wlnk tool: exit codes and where output goes.
+# Smoke test of the wlnk tool: exit codes and where output goes, and
+# the phys sysfs knows, when there are any.
 #
 #   test-wlnk.sh <path to wlnk>
 
@@ -47,6 +48,38 @@ expect 2 empty nonempty
 expect 2 empty nonempty bogus
 expect 2 empty nonempty --bogus version
 expect 2 empty nonempty version extra
+
+expect 0 nonempty empty phy --help
+expect 0 nonempty empty phy show --help
+expect 2 empty nonempty phy
+expect 2 empty nonempty phy bogus
+expect 2 empty nonempty phy show
+expect 2 empty nonempty phy show --name a --ifname b
+expect 2 empty nonempty phy show --index abc
+expect 2 empty nonempty phy show --index -1
+expect 2 empty nonempty phy show --index 4294967296
+
+# Not found, or no nl80211: a failed lookup either way
+expect 1 empty nonempty phy show --name wlnk-test-no-such-phy
+expect 1 empty nonempty phy show --ifname wlnk-test-no
+expect 1 empty nonempty phy show --index 4294967295
+
+# Every phy sysfs knows: --name and --index show the same phy
+for dir in /sys/class/ieee80211/*; do
+    [ -e "$dir/index" ] || continue
+    name=${dir##*/}
+    index=$(cat "$dir/index")
+    by_name=$("$wlnk" phy show --name "$name")
+    by_index=$("$wlnk" phy show --index "$index")
+    if ! printf '%s\n' "$by_name" | grep -qx "name: $name"; then
+        echo "FAIL: wlnk phy show --name $name: $by_name"
+        failed=1
+    fi
+    if [ "$by_name" != "$by_index" ]; then
+        echo "FAIL: wlnk phy show: --name $name and --index $index differ"
+        failed=1
+    fi
+done
 
 # The version is one line, starting with X.Y.Z
 version=$("$wlnk" version)
