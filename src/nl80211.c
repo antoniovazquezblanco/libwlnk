@@ -23,7 +23,8 @@ struct dump_state {
     struct wlnk_nl80211_wiphy *list; /**< Wiphys found so far. */
     size_t n;                        /**< Number of wiphys in the list. */
     size_t cap;                      /**< Allocated length of the list. */
-    int err; /**< First failure in a callback, as a negative errno. */
+    int err;         /**< First failure in a callback, as a negative errno. */
+    int interrupted; /**< The kernel marked the dump as inconsistent. */
 };
 
 /** @brief Turns a negative libnl error code into a negative errno. */
@@ -90,6 +91,10 @@ static int _on_wiphy(struct nl_msg *msg, void *arg)
     struct dump_state *st = arg;
     struct nlattr *tb[NL80211_ATTR_MAX + 1];
     uint32_t index;
+
+    /* libnl-tiny doesn't report this flag, so look for it here */
+    if (nlmsg_hdr(msg)->nlmsg_flags & NLM_F_DUMP_INTR)
+        st->interrupted = 1;
 
     if (genlmsg_parse(nlmsg_hdr(msg), 0, tb, NL80211_ATTR_MAX, NULL) < 0 ||
         !tb[NL80211_ATTR_WIPHY] || !tb[NL80211_ATTR_WIPHY_NAME] ||
@@ -200,7 +205,7 @@ static int _dump_once(struct nl_sock *sock, int family, struct dump_state *st)
     ret = nl_recvmsgs_default(sock);
     if (st->err != 0)
         return st->err;
-    if (ret == -NLE_DUMP_INTR)
+    if (st->interrupted || ret == -NLE_DUMP_INTR)
         return 1;
     if (ret < 0)
         return _errno_from_nl(ret);
@@ -228,6 +233,7 @@ int wlnk_nl80211_wiphy_list(struct wlnk_nl80211_wiphy **out, size_t *n)
         st.n = 0;
         st.cap = 0;
         st.err = 0;
+        st.interrupted = 0;
 
         ret = _dump_once(sock, family, &st);
         if (ret != 1)
