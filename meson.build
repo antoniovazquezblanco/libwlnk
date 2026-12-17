@@ -33,3 +33,4 @@ add_project_arguments(cc.get_supported_arguments([
 
 subdir('src')
 subdir('tests')
+subdir('tools')
