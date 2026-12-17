@@ -6,11 +6,16 @@ libnl_genl_dep = dependency('libnl-genl-3.0')
 
 libwlnk_inc = include_directories('.')
 
+libwlnk_nl80211_deps = [libnl_dep, libnl_genl_dep]
 libwlnk_nl80211 = static_library('wlnk-nl80211',
   'nl80211.c',
   include_directories: libwlnk_inc,
-  dependencies: [libnl_dep, libnl_genl_dep],
+  dependencies: libwlnk_nl80211_deps,
   gnu_symbol_visibility: 'hidden',
+)
+libwlnk_nl80211_dep = declare_dependency(
+  link_with: libwlnk_nl80211,
+  dependencies: libwlnk_nl80211_deps,
 )
 
 libwlnk_sysfs = static_library('wlnk-sysfs',
@@ -18,6 +23,7 @@ libwlnk_sysfs = static_library('wlnk-sysfs',
   include_directories: libwlnk_inc,
   gnu_symbol_visibility: 'hidden',
 )
+libwlnk_sysfs_dep = declare_dependency(link_with: libwlnk_sysfs)
 
 libwlnk_soversion = meson.project_version().split('.')[0]
 libwlnk_version_h = vcs_tag(
@@ -35,7 +41,7 @@ libwlnk = library('wlnk',
   'version.c',
   libwlnk_version_h,
   include_directories: libwlnk_inc,
-  link_with: [libwlnk_nl80211, libwlnk_sysfs],
+  dependencies: [libwlnk_nl80211_dep, libwlnk_sysfs_dep],
   gnu_symbol_visibility: 'hidden',
   soversion: libwlnk_soversion,
   install: true,
