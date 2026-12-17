@@ -5,3 +5,6 @@ option('tests', type: 'feature', value: 'auto',
   description: 'Build the tests (needs cmocka)')
 option('tools', type: 'feature', value: 'auto',
   description: 'Build wlnk command-line tools')
+option('libnl', type: 'combo', choices: ['auto', 'full', 'tiny'],
+  value: 'auto',
+  description: 'Netlink library: full (libnl), tiny (libnl-tiny), or auto (full, else tiny)')
