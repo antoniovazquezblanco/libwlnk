@@ -135,6 +135,7 @@ static int _compare_index(const void *a, const void *b)
 static int _open(struct nl_sock **sock, int *family, struct dump_state *st)
 {
     struct nl_sock *s;
+    struct nl_cb *cb;
     int ret;
 
     s = nl_socket_alloc();
@@ -152,7 +153,14 @@ static int _open(struct nl_sock **sock, int *family, struct dump_state *st)
     ret = nl_socket_modify_cb(s, NL_CB_VALID, NL_CB_CUSTOM, _on_wiphy, st);
     if (ret < 0)
         goto fail;
-    ret = nl_socket_modify_err_cb(s, NL_CB_CUSTOM, _on_error, st);
+    /* libnl-tiny has no nl_socket_modify_err_cb() */
+    cb = nl_socket_get_cb(s);
+    if (!cb) {
+        ret = -NLE_NOMEM;
+        goto fail;
+    }
+    ret = nl_cb_err(cb, NL_CB_CUSTOM, _on_error, st);
+    nl_cb_put(cb);
     if (ret < 0)
         goto fail;
 
@@ -178,13 +186,13 @@ static int _dump_once(struct nl_sock *sock, int family, struct dump_state *st)
     msg = nlmsg_alloc();
     if (!msg)
         return -ENOMEM;
-    if (!genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, family, 0, NLM_F_DUMP,
+    if (!genlmsg_put(msg, NL_AUTO_PID, NL_AUTO_SEQ, family, 0, NLM_F_DUMP,
                      NL80211_CMD_GET_WIPHY, 0) ||
         nla_put_flag(msg, NL80211_ATTR_SPLIT_WIPHY_DUMP) < 0) {
         nlmsg_free(msg);
         return -ENOMEM;
     }
-    ret = nl_send_auto(sock, msg);
+    ret = nl_send_auto_complete(sock, msg);
     nlmsg_free(msg);
     if (ret < 0)
         return _errno_from_nl(ret);
@@ -280,14 +288,14 @@ static int _get(int attr, uint32_t value, struct wlnk_nl80211_wiphy **out)
         ret = -ENOMEM;
         goto out;
     }
-    if (!genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, family, 0, 0,
+    if (!genlmsg_put(msg, NL_AUTO_PID, NL_AUTO_SEQ, family, 0, 0,
                      NL80211_CMD_GET_WIPHY, 0) ||
         nla_put_u32(msg, attr, value) < 0) {
         nlmsg_free(msg);
         ret = -ENOMEM;
         goto out;
     }
-    ret = nl_send_auto(sock, msg);
+    ret = nl_send_auto_complete(sock, msg);
     nlmsg_free(msg);
     if (ret < 0) {
         ret = _errno_from_nl(ret);
