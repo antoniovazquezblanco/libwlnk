@@ -58,17 +58,25 @@ expect 2 empty nonempty phy show --name a --ifname b
 expect 2 empty nonempty phy show --index abc
 expect 2 empty nonempty phy show --index -1
 expect 2 empty nonempty phy show --index 4294967296
+expect 0 nonempty empty phy list --help
+expect 2 empty nonempty phy list extra
 
 # Not found, or no nl80211: a failed lookup either way
 expect 1 empty nonempty phy show --name wlnk-test-no-such-phy
 expect 1 empty nonempty phy show --ifname wlnk-test-no
 expect 1 empty nonempty phy show --index 4294967295
 
-# Every phy sysfs knows: --name and --index show the same phy
+# Every phy sysfs knows: it is in the list, and --name and --index show
+# the same phy
 for dir in /sys/class/ieee80211/*; do
     [ -e "$dir/index" ] || continue
     name=${dir##*/}
     index=$(cat "$dir/index")
+    if ! list=$("$wlnk" phy list) ||
+        ! printf '%s\n' "$list" | grep -Fqw -- "$name"; then
+        echo "FAIL: wlnk phy list: $name missing"
+        failed=1
+    fi
     by_name=$("$wlnk" phy show --name "$name")
     by_index=$("$wlnk" phy show --index "$index")
     if ! printf '%s\n' "$by_name" | grep -qx "name: $name"; then
