@@ -3,6 +3,16 @@
  * SPDX-FileCopyrightText: 2026 Antonio Vázquez Blanco
  */
 
+/**
+ * @file
+ * @brief The libwlnk public API.
+ *
+ * Thread safety: the library keeps no global state, so every function can
+ * be called from several threads at once. A phy doesn't change once built,
+ * so several threads can read it at the same time. Freeing a phy or a list
+ * must not overlap with any other use of it.
+ */
+
 #ifndef WLNK_H
 #define WLNK_H
 
