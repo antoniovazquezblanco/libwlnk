@@ -15,6 +15,7 @@ libwlnk_nl80211 = static_library('wlnk-nl80211',
 )
 libwlnk_nl80211_dep = declare_dependency(
   link_with: libwlnk_nl80211,
+  include_directories: libwlnk_inc,
   dependencies: libwlnk_nl80211_deps,
 )
 
@@ -23,7 +24,10 @@ libwlnk_sysfs = static_library('wlnk-sysfs',
   include_directories: libwlnk_inc,
   gnu_symbol_visibility: 'hidden',
 )
-libwlnk_sysfs_dep = declare_dependency(link_with: libwlnk_sysfs)
+libwlnk_sysfs_dep = declare_dependency(
+  link_with: libwlnk_sysfs,
+  include_directories: libwlnk_inc,
+)
 
 libwlnk_soversion = meson.project_version().split('.')[0]
 libwlnk_version_h = vcs_tag(

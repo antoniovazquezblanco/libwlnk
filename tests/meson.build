@@ -19,9 +19,7 @@ test('error',
 test('nl80211',
   executable('test-nl80211',
     'test-nl80211.c',
-    include_directories: libwlnk_inc,
-    link_with: libwlnk_nl80211,
-    dependencies: cmocka_dep,
+    dependencies: [libwlnk_nl80211_dep, cmocka_dep],
   ),
 )
 
@@ -46,18 +44,14 @@ test('phy-fake',
 test('sysfs',
   executable('test-sysfs',
     'test-sysfs.c',
-    include_directories: libwlnk_inc,
-    link_with: [libwlnk_sysfs, libwlnk_nl80211],
-    dependencies: cmocka_dep,
+    dependencies: [libwlnk_sysfs_dep, libwlnk_nl80211_dep, cmocka_dep],
   ),
 )
 
 test('sysfs-parse',
   executable('test-sysfs-parse',
     'test-sysfs-parse.c',
-    include_directories: libwlnk_inc,
-    link_with: libwlnk_sysfs,
-    dependencies: cmocka_dep,
+    dependencies: [libwlnk_sysfs_dep, cmocka_dep],
   ),
 )
 
