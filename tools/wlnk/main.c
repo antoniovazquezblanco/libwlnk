@@ -13,6 +13,7 @@
 #include <argtable3.h>
 
 #include "cmd.h"
+#include "cmd_phy.h"
 #include "cmd_version.h"
 
 /** @brief Prints the usage, the global options and the subcommands. */
@@ -53,6 +54,7 @@ int main(int argc, char **argv)
         first++;
 
     arg_cmd_init();
+    cmd_phy_register();
     cmd_version_register();
 
     if (arg_parse(first, argv, argtable) > 0) {

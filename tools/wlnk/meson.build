@@ -16,6 +16,7 @@ endif
 wlnk_tool = executable('wlnk',
   'main.c',
   'cmd.c',
+  'cmd_phy.c',
   'cmd_version.c',
   dependencies: [libwlnk_dep, argtable3_dep],
   install: true,
