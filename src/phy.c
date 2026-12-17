@@ -66,13 +66,13 @@ static void _phy_destroy(wlnk_phy_t *phy)
 /**
  * @brief Makes a phy from a wiphy and its sysfs facts.
  *
- * Takes over the wiphy's name on success. Without sysfs, the facts are
- * NULL.
+ * Takes over the wiphy's name on success. The facts are optional: if sysfs
+ * is missing or can't be read, they are NULL.
  *
  * @param wiphy The wiphy, as reported by nl80211.
  * @param out Set to the phy on success.
- * @return 0; -ENODEV if the wiphy changed since nl80211 reported it;
- *         -ENOMEM; or another negative errno from sysfs.
+ * @return 0; -ENODEV if the wiphy changed since nl80211 reported it; or
+ *         -ENOMEM.
  */
 static int _phy_from_wiphy(struct wlnk_nl80211_wiphy *wiphy, wlnk_phy_t **out)
 {
@@ -81,9 +81,8 @@ static int _phy_from_wiphy(struct wlnk_nl80211_wiphy *wiphy, wlnk_phy_t **out)
     int ret;
 
     ret = wlnk_sysfs_phy_read(wiphy->name, wiphy->index, &facts);
-    if (ret == -ENOENT)
-        ret = 0; /* no sysfs: the facts stay NULL */
-    if (ret < 0)
+    /* Any other failure leaves the facts NULL: the phy is still good */
+    if (ret == -ENODEV || ret == -ENOMEM)
         return ret;
 
     phy = malloc(sizeof(*phy));

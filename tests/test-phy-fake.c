@@ -520,53 +520,80 @@ static void test_changed_phy_not_found(void **state)
     assert_null(phy);
 }
 
-static void test_sysfs_errors(void **state)
+static void test_sysfs_out_of_memory(void **state)
 {
-    static const struct {
-        int ret;
-        wlnk_err_t err;
-    } cases[] = {
-        {-ENOMEM, WLNK_E_NOMEM},
-        {-EACCES, WLNK_E_SYSTEM},
-        {-EIO, WLNK_E_SYSTEM},
-    };
     static wlnk_phy_t *not_null;
+    wlnk_phy_t **phys = &not_null;
+    wlnk_phy_t *phy = (wlnk_phy_t *)&not_null;
+    size_t n = 99;
 
     (void)state;
 
     fake_nl80211_set(0, two_wiphys, 2);
-    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
-        wlnk_phy_t **phys = &not_null;
-        wlnk_phy_t *phy = (wlnk_phy_t *)&not_null;
-        size_t n = 99;
+    fake_sysfs_set(-ENOMEM, NULL, 0);
+    assert_int_equal(wlnk_phy_list(&phys, &n), WLNK_E_NOMEM);
+    assert_null(phys);
+    assert_int_equal(n, 0);
+    assert_int_equal(wlnk_phy_by_index(0, &phy), WLNK_E_NOMEM);
+    assert_null(phy);
+    phy = (wlnk_phy_t *)&not_null;
+    assert_int_equal(wlnk_phy_by_name("phy0", &phy), WLNK_E_NOMEM);
+    assert_null(phy);
+}
 
-        fake_sysfs_set(cases[i].ret, NULL, 0);
-        assert_int_equal(wlnk_phy_list(&phys, &n), cases[i].err);
-        assert_null(phys);
-        assert_int_equal(n, 0);
-        assert_int_equal(wlnk_phy_by_index(0, &phy), cases[i].err);
-        assert_null(phy);
-        phy = (wlnk_phy_t *)&not_null;
-        assert_int_equal(wlnk_phy_by_name("phy0", &phy), cases[i].err);
-        assert_null(phy);
+static void test_sysfs_errors_leave_facts_null(void **state)
+{
+    /* Unreadable sysfs: the phys are kept, without facts */
+    static const int errs[] = {-EACCES, -EPERM, -EIO};
+
+    (void)state;
+
+    fake_nl80211_set(0, two_wiphys, 2);
+    for (size_t i = 0; i < sizeof(errs) / sizeof(errs[0]); i++) {
+        wlnk_phy_t **phys;
+        wlnk_phy_t *phy;
+        size_t n;
+
+        fake_sysfs_set(errs[i], NULL, 0);
+        assert_int_equal(wlnk_phy_list(&phys, &n), WLNK_OK);
+        assert_int_equal(n, 2);
+        for (size_t j = 0; j < n; j++) {
+            assert_null(wlnk_phy_perm_addr(phys[j]));
+            assert_null(wlnk_phy_bus_path(phys[j]));
+            assert_null(wlnk_phy_driver(phys[j]));
+        }
+        wlnk_phy_list_free(&phys);
+
+        assert_int_equal(wlnk_phy_by_index(0, &phy), WLNK_OK);
+        assert_null(wlnk_phy_driver(phy));
+        wlnk_phy_free(&phy);
+        assert_int_equal(wlnk_phy_by_name("phy0", &phy), WLNK_OK);
+        assert_null(wlnk_phy_driver(phy));
+        wlnk_phy_free(&phy);
     }
 }
 
-static void test_sysfs_error_after_first_phy(void **state)
+static void test_sysfs_error_on_one_phy(void **state)
 {
-    /* The second phy fails: the first must not leak (ASan checks) */
+    /* Only phy1 fails: it is kept without facts, phy0 keeps its own */
     static const struct fake_sysfs_phy facts[] = {
         {"phy0", 0, 0, "00:02:72:81:1e:4b", "pci0000:00", "zd"},
         {"phy1", 1, -EIO, NULL, NULL, NULL},
     };
     wlnk_phy_t **phys;
+    size_t n;
 
     (void)state;
 
     fake_nl80211_set(0, two_wiphys, 2);
     fake_sysfs_set(0, facts, 2);
-    assert_int_equal(wlnk_phy_list(&phys, NULL), WLNK_E_SYSTEM);
-    assert_null(phys);
+    assert_int_equal(wlnk_phy_list(&phys, &n), WLNK_OK);
+    assert_int_equal(n, 2);
+    assert_string_equal(wlnk_phy_driver(phys[0]), "zd");
+    assert_null(wlnk_phy_perm_addr(phys[1]));
+    assert_null(wlnk_phy_bus_path(phys[1]));
+    assert_null(wlnk_phy_driver(phys[1]));
+    wlnk_phy_list_free(&phys);
 }
 
 int main(void)
@@ -597,9 +624,10 @@ int main(void)
         cmocka_unit_test_teardown(test_changed_phy_left_out_of_list,
                                   _reset_sysfs),
         cmocka_unit_test_teardown(test_changed_phy_not_found, _reset_sysfs),
-        cmocka_unit_test_teardown(test_sysfs_errors, _reset_sysfs),
-        cmocka_unit_test_teardown(test_sysfs_error_after_first_phy,
+        cmocka_unit_test_teardown(test_sysfs_out_of_memory, _reset_sysfs),
+        cmocka_unit_test_teardown(test_sysfs_errors_leave_facts_null,
                                   _reset_sysfs),
+        cmocka_unit_test_teardown(test_sysfs_error_on_one_phy, _reset_sysfs),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
