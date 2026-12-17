@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <sparkcli.h>
+
 #include "cmd.h"
 
 /** @brief A subcommand of "wlnk phy". */
@@ -111,7 +113,95 @@ out:
     return status;
 }
 
+/** @brief Columns of "wlnk phy list". */
+enum { COL_INDEX, COL_NAME, COL_DRIVER, COL_PERM_ADDR, COL_BUS_PATH, COLS };
+
+/**
+ * @brief Adds one phy to the table.
+ *
+ * sparkcli copies the cells but takes them as char *, so they are copied
+ * into writable strings first.
+ *
+ * @return 0, or -1 if out of memory.
+ */
+static int _add_row(scli_tbl_t *tbl, const wlnk_phy_t *phy)
+{
+    const char *facts[COLS] = {
+        NULL,
+        wlnk_phy_name(phy),
+        wlnk_phy_driver(phy),
+        wlnk_phy_perm_addr(phy),
+        wlnk_phy_bus_path(phy),
+    };
+    char index[16];
+    char *row[COLS] = {index};
+    int ret = 0;
+
+    snprintf(index, sizeof(index), "%u", (unsigned int)wlnk_phy_index(phy));
+    for (size_t i = COL_NAME; i < COLS; i++) {
+        row[i] = strdup(facts[i] ? facts[i] : "-");
+        if (!row[i])
+            ret = -1;
+    }
+    if (ret == 0 && !scli_tbl_add_row(tbl, row))
+        ret = -1;
+    for (size_t i = COL_NAME; i < COLS; i++)
+        free(row[i]);
+    return ret;
+}
+
+/** @brief wlnk phy list: prints every phy as a table. */
+static int _phy_list(int argc, char **argv, arg_dstr_t res)
+{
+    arg_lit_t *help = arg_lit0("h", "help", "print this help and exit");
+    arg_end_t *end = arg_end(10);
+    void *argtable[] = {help, end};
+    char headers[COLS][16] = {"Index", "Name", "Driver", "Permanent MAC",
+                              "Bus path"};
+    char *header_row[COLS];
+    scli_tbl_t *tbl = NULL;
+    wlnk_phy_t **phys = NULL;
+    wlnk_err_t err;
+    int status;
+
+    status = cmd_parse(argc, argv, argtable, end, help, res, "phy list",
+                       "List the phys the kernel knows about.");
+    if (status >= 0)
+        goto out;
+
+    err = wlnk_phy_list(&phys, NULL);
+    if (err != WLNK_OK) {
+        status = cmd_fail(res, "phy list", err);
+        goto out;
+    }
+
+    for (size_t i = 0; i < COLS; i++)
+        header_row[i] = headers[i];
+    status = WLNK_EXIT_LIBRARY;
+    tbl = scli_tbl_new(COLS, header_row);
+    if (!tbl || !scli_tbl_align(tbl, COL_INDEX, SCLI_TBL_ALIGN_RIGHT))
+        goto oom;
+    for (wlnk_phy_t **p = phys; *p; p++)
+        if (_add_row(tbl, *p) < 0)
+            goto oom;
+    /* sparkcli prints the table straight to stdout */
+    scli_tbl_render(tbl);
+    status = EXIT_SUCCESS;
+    goto out;
+
+oom:
+    arg_dstr_cat(res, "wlnk: phy list: out of memory\n");
+out:
+    /* scli_tbl_free() doesn't accept a NULL table */
+    if (tbl)
+        scli_tbl_free(&tbl);
+    wlnk_phy_list_free(&phys);
+    arg_freetable(argtable, sizeof(argtable) / sizeof(argtable[0]));
+    return status;
+}
+
 static const struct phy_cmd phy_cmds[] = {
+    {"list", "list the phys", _phy_list},
     {"show", "show one phy", _phy_show},
 };
 
