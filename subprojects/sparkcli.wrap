@@ -1,0 +1,8 @@
+[wrap-file]
+directory = sparkcli-0.0.9
+source_url = https://github.com/antoniovazquezblanco/sparkcli/archive/refs/tags/v0.0.9.tar.gz
+source_filename = sparkcli-0.0.9.tar.gz
+source_hash = 13d9ae2e18bbd72a966566ac7dc268e4d01f61e1bb90d816d95e944e618c3b34
+
+[provide]
+dependency_names = sparkcli
